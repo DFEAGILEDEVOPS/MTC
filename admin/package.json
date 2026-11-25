@@ -31,7 +31,7 @@
     "watch:integration": "yarn jest --watch --coverage=no --config ./tests-integration/jest.integration.config.js"
   },
   "mtc": {
-    "assets-version": "879ac072e9ff2fa1cce1a375af9d2d41"
+    "assets-version": "7d46be517be71641f1d8eda9e926b3a8"
   },
   "engines": {
     "node": ">= 18"
@@ -72,7 +72,7 @@
     "fflate": "^0.8.3",
     "font-awesome": "^4.7.0",
     "fs-extra": "^11.1.0",
-    "govuk-frontend": "^3.2.0",
+    "govuk-frontend": "6.6.0",
     "helmet": "^4.3.1",
     "ioredis": "5.4.1",
     "jsdom": "^18.0.1",
