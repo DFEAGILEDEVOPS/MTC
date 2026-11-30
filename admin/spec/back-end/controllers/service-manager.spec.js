@@ -144,6 +144,8 @@ describe('service manager controller:', () => {
         })
         expect(html).toContain('<h1 class="govuk-heading-xl">Emergency off-switch</h1>')
         expect(html).toMatch(/id="switch-off"[^>]*checked/)
+        expect(html).toMatch(/for="switch-on">\s*On\s*<\/label>/)
+        expect(html).toMatch(/for="switch-off">\s*Off\s*<\/label>/)
       })
 
       await controller.getEmergencyOffSwitch(req, res, next)
