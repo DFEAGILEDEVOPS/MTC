@@ -53,8 +53,11 @@ The admin app retains its existing SQL-backed setting and audit history.
 Historical check-start acknowledgement migrations are retained because they
 have already been deployed, but the application no longer uses that table.
 
-The pupil app's `ADMIN_BASE_URL` must point to the deployed admin app, not
-localhost. Deploy the admin endpoint before deploying the updated pupil app.
+The pupil app derives its admin URL from the existing `PUPIL_API_BASE_URL` for
+dev, test, preprod and production, unless an explicit non-default `ADMIN_BASE_URL` is supplied.
+See the [admin hostname mapping and change instructions](../pupil-spa/README.md#admin-hostname-mapping)
+for supported environments and hostname updates. Deploy the admin endpoint before
+deploying the updated pupil app.
 
 ## Environment Variables
 

@@ -113,12 +113,6 @@ test.describe('Emergency off-switch', () => {
     await signOut(page);
 
     await enableSwitchAndSignOut(page);
-    await page.route(`${pupilBaseUrl}/assets/config.json`, async route => {
-      const response = await route.fetch();
-      expect(response.ok(), 'The pupil app configuration must load successfully').toBeTruthy();
-      const config = await response.json();
-      await route.fulfill({ response, json: { ...config, adminBaseUrl: baseURL } });
-    });
     await page.goto(`${pupilBaseUrl}/sign-in`);
     await page.getByLabel('School password', { exact: true }).fill(schoolPassword);
     await page.getByLabel('PIN', { exact: true }).fill(pupilPin);
