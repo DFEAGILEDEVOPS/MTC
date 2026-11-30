@@ -116,23 +116,58 @@ test.describe('Emergency off-switch', () => {
     await page.goto(`${pupilBaseUrl}/sign-in`);
     await page.getByLabel('School password', { exact: true }).fill(schoolPassword);
     await page.getByLabel('PIN', { exact: true }).fill(pupilPin);
-    let authRequestSent = false;
+    const signInRequests: string[] = [];
     page.on('request', request => {
       if (new URL(request.url()).pathname === '/auth' && request.method() === 'POST') {
-        authRequestSent = true;
+        signInRequests.push('auth');
+      }
+      if (request.url() === `${baseURL}/pupil-service-availability` && request.method() === 'GET') {
+        signInRequests.push('availability');
       }
     });
+    const authResponse = page.waitForResponse(response =>
+      new URL(response.url()).pathname === '/auth' && response.request().method() === 'POST',
+      { timeout: 60_000 }
+    );
     const availabilityResponse = page.waitForResponse(response =>
       response.url() === `${baseURL}/pupil-service-availability` && response.request().method() === 'GET',
       { timeout: 60_000 }
     );
     await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+    expect((await authResponse).status()).toBe(200);
     const response = await availabilityResponse;
     expect(response.status()).toBe(200);
     expect(await response.json()).toEqual({ isEnabled: true });
     await expect(page).toHaveURL(`${baseURL}/emergency-off-switch-service-unavailable?source=pupil`, { timeout: 60_000 });
     await expect(page.getByRole('heading', { name: holdingPageHeading, exact: true })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Sign out', exact: true })).toHaveCount(0);
-    expect(authRequestSent, 'Credentials must not be submitted while the emergency switch is enabled').toBe(false);
+    expect(signInRequests, 'Credentials must be authenticated before availability is checked').toEqual(['auth', 'availability']);
+  });
+
+  test('shows the existing credentials error for an invalid pupil login while enabled', async ({ page, baseURL }) => {
+    const pupilBaseUrl = baseURL === environmentUrls.dev.adminBaseUrl
+      ? environmentUrls.dev.pupilBaseUrl
+      : environmentUrls.test.pupilBaseUrl;
+
+    await enableSwitchAndSignOut(page);
+    await page.goto(`${pupilBaseUrl}/sign-in`);
+    await page.getByLabel('School password', { exact: true }).fill('invalid-school-password');
+    await page.getByLabel('PIN', { exact: true }).fill('0000');
+    let availabilityRequested = false;
+    page.on('request', request => {
+      if (request.url() === `${baseURL}/pupil-service-availability` && request.method() === 'GET') {
+        availabilityRequested = true;
+      }
+    });
+    const authResponse = page.waitForResponse(response =>
+      new URL(response.url()).pathname === '/auth' && response.request().method() === 'POST'
+    );
+
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+    expect((await authResponse).status()).toBe(401);
+    await expect(page).toHaveURL(`${pupilBaseUrl}/sign-in`);
+    await expect(page.getByRole('heading', { name: 'Details entered do not match our records', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: holdingPageHeading, exact: true })).toHaveCount(0);
+    expect(availabilityRequested, 'Invalid credentials must retain the existing error without checking availability').toBe(false);
   });
 });

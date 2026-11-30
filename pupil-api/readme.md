@@ -34,15 +34,24 @@ CORS is disabled in development. In production the whitelist can be configured u
 
 ## Emergency off-switch
 
-Before submitting credentials, the pupil app checks the admin app's public
-`GET /pupil-service-availability` endpoint. It reads the existing switch setting
-through the admin service and returns only an `isEnabled` boolean. It
-allows cross-origin reads and disables caching.
+The pupil app first submits credentials to the existing `/auth` endpoint.
+Invalid credentials retain the existing "Details entered do not match our records"
+response without checking the emergency switch.
+
+After successful authentication, it checks the admin app's public
+`GET /pupil-service-availability` endpoint before completing browser sign-in.
+The endpoint reads the existing switch setting through the admin service and
+returns only an `isEnabled` boolean. It allows cross-origin reads and disables caching.
 
 When enabled, the pupil app redirects to the emergency holding page without
-calling `/auth`. Otherwise, it uses the original pupil authentication flow.
-Availability-check failures show the existing connection/service-error page;
-they are not reported as incorrect credentials.
+storing the authentication response or initialising the check. Otherwise, it
+stores the response and completes normal sign-in. Availability-check failures
+show the existing connection/service-error page and do not complete browser
+sign-in; they are not reported as incorrect credentials.
+
+The backend authentication flow is unchanged: successful authentication still
+emits the existing login message and updates prepared-check expiry where
+applicable, even when the browser subsequently redirects to the holding page.
 
 Pupils already signed in can start or continue their check. Check-start
 notifications, submissions and upload retries retain their normal behaviour and
