@@ -9,7 +9,14 @@
             <p class="govuk-body">Our engineers are working to resolve these issues as soon as possible.
             </p>
 
-            <% if (isAuthenticated && !isPupil) { %>
+            <% if (isPupil) {
+                const pupilSignInUrl = new URL('/sign-in', pupilAppURL)
+                if (!['http:', 'https:'].includes(pupilSignInUrl.protocol)) {
+                    throw new Error('PUPIL_APP_URL must be an HTTP or HTTPS URL')
+                }
+            %>
+                <p><a class="govuk-link" href="<%= pupilSignInUrl.toString() %>">Sign out</a></p>
+            <% } else if (isAuthenticated) { %>
                 <p><a class="govuk-link" href="/sign-out">Sign out</a></p>
             <% } %>
         </div>

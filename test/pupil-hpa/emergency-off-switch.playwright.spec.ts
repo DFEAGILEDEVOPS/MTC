@@ -140,7 +140,9 @@ test.describe('Emergency off-switch', () => {
     expect(await response.json()).toEqual({ isEnabled: true });
     await expect(page).toHaveURL(`${baseURL}/emergency-off-switch-service-unavailable?source=pupil`, { timeout: 60_000 });
     await expect(page.getByRole('heading', { name: holdingPageHeading, exact: true })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Sign out', exact: true })).toHaveCount(0);
+    await page.getByRole('link', { name: 'Sign out', exact: true }).click();
+    await expect(page).toHaveURL(`${pupilBaseUrl}/sign-in`);
+    await expect(page.getByRole('heading', { name: 'Sign in', exact: true })).toBeVisible();
     expect(signInRequests, 'Credentials must be authenticated before availability is checked').toEqual(['auth', 'availability']);
   });
 
