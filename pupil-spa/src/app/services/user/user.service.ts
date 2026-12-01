@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { inject, Injectable } from '@angular/core';
 import { APP_CONFIG } from '../config/config.service';
 import { Meta } from '@angular/platform-browser';
 import { HttpService } from '../http/http.service';
@@ -11,6 +11,7 @@ import {
 } from '../storage/storageKey';
 import { AuditEntryFactory } from '../audit/auditEntry';
 import { AuditService } from '../audit/audit.service';
+import { ServiceAvailabilityService } from '../service-availability/service-availability.service';
 
 const questionsStorageKey = new QuestionsStorageKey();
 const configStorageKey = new ConfigStorageKey();
@@ -20,6 +21,7 @@ const tokensStorageKey = new TokensStorageKey();
 
 @Injectable()
 export class UserService {
+  private readonly serviceAvailabilityService = inject(ServiceAvailabilityService);
   private loggedIn = false;
   data: any = {};
 
@@ -36,7 +38,8 @@ export class UserService {
     const buildVersion = buildTag.content
 
     return this.http.postJson(`${APP_CONFIG.apiBaseUrl}/auth`, { schoolPin, pupilPin, buildVersion })
-      .then(data => {
+      .then(async data => {
+        await this.serviceAvailabilityService.ensureAvailable()
         this.loggedIn = true
         this.storageService.clear()
 

@@ -1,16 +1,18 @@
-import { SubmitController, MaxPayloadSize } from './submit.controller'
+import { SubmitController, MaxPayloadSize } from './submit.controller.js'
 import * as httpMocks from 'node-mocks-http'
 import type { Request, Response } from 'express'
-import logger from '../services/log.service'
-import { type IJwtService } from '../../services/jwt.service'
-import { type ICheckSubmitService } from '../../services/check-submit.service'
+import logger from '../services/log.service.js'
+import { type IJwtService } from '../../services/jwt.service.js'
+import { type ICheckSubmitService } from '../../services/check-submit.service.js'
 import { ServiceBusError } from '@azure/service-bus'
+import { SqlService } from '../../sql/sql.service.js'
 
 let req: Request
 let res: Response
 let sut: SubmitController
 let jwtServiceMock: IJwtService
 let checkSubmitServiceMock: ICheckSubmitService
+const checkCode = '38f666df-244c-4dff-828f-4ffad7e60e4b'
 
 function createMockRequest (contentType: string): any {
   return httpMocks.createRequest({
@@ -47,6 +49,10 @@ describe('submit controller', () => {
     jwtServiceMock = new JwtServiceMock()
     checkSubmitServiceMock = new CheckSubmitServiceMock()
     sut = new SubmitController(jwtServiceMock, checkSubmitServiceMock)
+  })
+
+  afterEach(() => {
+    jest.restoreAllMocks()
   })
 
   test('returns an 400 error if the request is not JSON', async () => {
@@ -137,6 +143,36 @@ describe('submit controller', () => {
     jest.spyOn(checkSubmitServiceMock, 'submit').mockRejectedValue(err)
     await sut.postSubmit(req, res)
     expect(res.statusCode).toBe(500) // Generic error
+  })
+
+  test('allows submission retries without a start acknowledgement', async () => {
+    req.headers.authorization = 'Bearer 123'
+    req.body = { checkCode, archive: '-' }
+    jest.spyOn(jwtServiceMock, 'verify').mockResolvedValue({ checkCode })
+    const submit = jest.spyOn(checkSubmitServiceMock, 'submit')
+      .mockRejectedValueOnce(new Error('temporary queue failure'))
+      .mockResolvedValueOnce()
+
+    await sut.postSubmit(req, res)
+    expect(res.statusCode).toBe(500)
+    const retryRes = httpMocks.createResponse()
+    await sut.postSubmit(req, retryRes)
+    expect(retryRes.statusCode).toBe(200)
+    expect(submit).toHaveBeenCalledTimes(2)
+    expect(submit).toHaveBeenNthCalledWith(1, req.body)
+    expect(submit).toHaveBeenNthCalledWith(2, req.body)
+  })
+
+  test.each([false, true])('submits without querying emergency eligibility (switch enabled: %s)', async (isEnabled) => {
+    const query = jest.spyOn(SqlService.prototype, 'query').mockResolvedValue([{ isEnabled, allowed: !isEnabled }])
+    req.headers.authorization = 'Bearer 123'
+    req.body = { checkCode, archive: '-' }
+    jest.spyOn(jwtServiceMock, 'verify').mockResolvedValue({ checkCode })
+    const submit = jest.spyOn(checkSubmitServiceMock, 'submit')
+    await sut.postSubmit(req, res)
+    expect(res.statusCode).toBe(200)
+    expect(submit).toHaveBeenCalledWith(req.body)
+    expect(query).not.toHaveBeenCalled()
   })
 })
 

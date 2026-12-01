@@ -32,6 +32,42 @@ Will launch the app in development mode on http://localhost:3003/
 
 CORS is disabled in development. In production the whitelist can be configured using the CORS_WHITELIST environment variable.
 
+## Emergency off-switch
+
+The pupil app first submits credentials to the existing `/auth` endpoint.
+Invalid credentials retain the existing "Details entered do not match our records"
+response without checking the emergency switch.
+
+After successful authentication, it checks the admin app's public
+`GET /pupil-service-availability` endpoint before completing browser sign-in.
+The endpoint reads the existing switch setting through the admin service and
+returns only an `isEnabled` boolean. It allows cross-origin reads and disables caching.
+
+When enabled, the pupil app redirects to the emergency holding page without
+storing the authentication response or initialising the check. Otherwise, it
+stores the response and completes normal sign-in. Availability-check failures
+show the existing connection/service-error page and do not complete browser
+sign-in; they are not reported as incorrect credentials.
+
+The backend authentication flow is unchanged: successful authentication still
+emits the existing login message and updates prepared-check expiry where
+applicable, even when the browser subsequently redirects to the holding page.
+
+Pupils already signed in can start or continue their check. Check-start
+notifications, submissions and upload retries retain their normal behaviour and
+do not check the switch or require an emergency-specific attempt ID.
+
+Pupil authentication does not query SQL or change its existing Redis behaviour.
+The admin app retains its existing SQL-backed setting and audit history.
+Historical check-start acknowledgement migrations are retained because they
+have already been deployed, but the application no longer uses that table.
+
+The pupil app derives its admin URL from the existing `PUPIL_API_BASE_URL` for
+dev, test, preprod and production, unless an explicit non-default `ADMIN_BASE_URL` is supplied.
+See the [admin hostname mapping and change instructions](../pupil-spa/README.md#admin-hostname-mapping)
+for supported environments and hostname updates. Deploy the admin endpoint before
+deploying the updated pupil app.
+
 ## Environment Variables
 
 dotenv is installed and will load environment variables from a `.env` file stored in the root of the admin application,

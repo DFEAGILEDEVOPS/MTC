@@ -13,6 +13,7 @@ type SetupState = {
   generatedBy: string;
   createdBy: string;
   createdAtUtcIso: string;
+  upns?: string[];
 };
 
 const TEST_DEVELOPER_CREDENTIALS = {
@@ -216,14 +217,14 @@ async function assertCanAddPupil(page: Page, adminBaseUrl: string): Promise<void
   }
 }
 
-async function addPupil(page: Page, adminBaseUrl: string, upn: string): Promise<void> {
+async function addPupil(page: Page, adminBaseUrl: string, upn: string, lastName: string): Promise<void> {
   const dob = getValidDob();
   await page.goto(`${adminBaseUrl}/pupil-register/pupil/add`);
 
   await expect(page.getByRole('heading', { name: 'Add pupil' })).toBeVisible();
 
   await page.locator('#foreName').fill('PW');
-  await page.locator('#lastName').fill('SetupPupil');
+  await page.locator('#lastName').fill(lastName);
   await page.locator('#upn').fill(upn);
   await page.locator('#dob-day').fill(dob.day);
   await page.locator('#dob-month').fill(dob.month);
@@ -235,20 +236,23 @@ async function addPupil(page: Page, adminBaseUrl: string, upn: string): Promise<
   await expect(page).toHaveURL(/\/pupil-register\/pupils-list/);
   await expect(page.getByText(/new pupil has been added/i)).toBeVisible();
   await expect(page.locator('body')).toContainText(upn);
-  const createdPupilLinks = page.getByRole('link', { name: /SetupPupil, PW/i });
+  const createdPupilLinks = page.getByRole('link', { name: `${lastName}, PW` });
   const createdPupilCount = await createdPupilLinks.count();
   expect(createdPupilCount).toBeGreaterThan(0);
 }
 
-async function writeSetupState(state: SetupState): Promise<void> {
-  const outputDir = path.resolve(process.cwd(), 'test-results');
-  const outputPath = path.join(outputDir, `setup-state-${state.env}.json`);
+async function writeSetupState(state: SetupState, emergencySetup: boolean, projectOutputDir: string): Promise<void> {
+  const outputDir = emergencySetup ? projectOutputDir : path.resolve(process.cwd(), 'test-results');
+  const prefix = emergencySetup ? 'emergency-setup-state' : 'setup-state';
+  const outputPath = path.join(outputDir, `${prefix}-${state.env}.json`);
   await fs.mkdir(outputDir, { recursive: true });
   await fs.writeFile(outputPath, `${JSON.stringify(state, null, 2)}\n`, { encoding: 'utf8' });
 }
 
 test('ensure at least one newly added pupil exists before e2e run', async ({ page }, testInfo) => {
   test.skip(!testInfo.project.name.endsWith('-setup'), 'Setup runs only in *-setup projects.');
+  const emergencySetup = testInfo.project.name.endsWith('-emergency-setup');
+  if (emergencySetup) test.setTimeout(180_000);
 
   const { env, adminBaseUrl } = getEnvironmentUrls(testInfo);
 
@@ -260,23 +264,29 @@ test('ensure at least one newly added pupil exists before e2e run', async ({ pag
   await page.goto(`${adminBaseUrl}/test-developer/home`);
   await expect(page.getByRole('heading', { name: /Multiplication tables check for test development/i })).toBeVisible();
 
-  const seed = `${Date.now()}${Math.floor(Math.random() * 100000)}`;
-  const generatedUpn = generateUniqueUpn(seed);
-
   // 2) Switch user to teacher and add pupil via pupil register.
   await logoutFromAdmin(page, adminBaseUrl);
   await loginAsAdmin(page, adminBaseUrl, TEACHER_CREDENTIALS.username, TEACHER_CREDENTIALS.password);
   await assertCanAddPupil(page, adminBaseUrl);
-  await addPupil(page, adminBaseUrl, generatedUpn);
+  const upns: string[] = [];
+  for (let i = 0; i < (emergencySetup ? 3 : 1); i += 1) {
+    const seed = `${Date.now()}${Math.floor(Math.random() * 100000)}`;
+    const upn = generateUniqueUpn(seed);
+    if (upns.includes(upn)) throw new Error('Generated duplicate UPNs for emergency test pupils.');
+    const lastName = emergencySetup ? `EmergencyPupil${upn.slice(1)}` : 'SetupPupil';
+    await addPupil(page, adminBaseUrl, upn, lastName);
+    upns.push(upn);
+  }
 
   // 3) Save setup state for downstream specs.
   await writeSetupState({
     env,
-    upn: generatedUpn,
+    upn: upns[0],
     firstName: 'PW',
-    lastName: 'SetupPupil',
+    lastName: emergencySetup ? `EmergencyPupil${upns[0].slice(1)}` : 'SetupPupil',
     generatedBy: TEST_DEVELOPER_CREDENTIALS.username,
     createdBy: TEACHER_CREDENTIALS.username,
     createdAtUtcIso: new Date().toISOString(),
-  });
+    ...(emergencySetup ? { upns } : {}),
+  }, emergencySetup, testInfo.project.outputDir);
 });

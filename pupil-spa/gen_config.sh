@@ -7,7 +7,39 @@ scriptDir="$( cd "$( dirname "$0" )" >/dev/null && pwd )"
 envFile=${scriptDir}/../.env
 test -f "${envFile}" && . ${envFile}
 applicationInsightsConnectionString=${APPINSIGHTS_CONNECTION_STRING}
+adminBaseUrl=${ADMIN_BASE_URL}
 apiBaseUrl=${PUPIL_API_BASE_URL:-"http://localhost:3003"}
+case "$adminBaseUrl" in
+  ""|http://localhost:3001|http://localhost:3001/)
+    case "$apiBaseUrl" in
+      https://devauth-as-mtc.azurewebsites.net|https://devauth-as-mtc.azurewebsites.net/)
+        adminBaseUrl="https://devadmin-as-mtc.azurewebsites.net"
+        ;;
+      https://testauth-as-mtc.azurewebsites.net|https://testauth-as-mtc.azurewebsites.net/)
+        adminBaseUrl="https://testadmin-as-mtc.azurewebsites.net"
+        ;;
+      https://pp-auth.multiplication-tables-check.service.gov.uk|https://pp-auth.multiplication-tables-check.service.gov.uk/)
+        adminBaseUrl="https://pp-admin.multiplication-tables-check.service.gov.uk"
+        ;;
+      https://auth.multiplication-tables-check.service.gov.uk|https://auth.multiplication-tables-check.service.gov.uk/)
+        adminBaseUrl="https://admin.multiplication-tables-check.service.gov.uk"
+        ;;
+      http://localhost:3003|http://localhost:3003/)
+        adminBaseUrl="http://localhost:3001"
+        ;;
+      *)
+        echo "Cannot determine admin URL for PUPIL_API_BASE_URL '$apiBaseUrl'. Add a hostname mapping in gen_config.sh or supply ADMIN_BASE_URL." >&2
+        exit 1
+        ;;
+    esac
+    ;;
+  http://?*|https://?*)
+    ;;
+  *)
+    echo "ADMIN_BASE_URL must be an absolute HTTP or HTTPS URL." >&2
+    exit 1
+    ;;
+esac
 checkStartAPIErrorDelay=${CHECK_START_ERROR_DELAY:-"2000"}
 checkStartAPIErrorMaxAttempts=${CHECK_START_MAX_ATTEMPTS:-"3"}
 checkSubmissionAPIErrorDelay=${CHECK_SUBMISSION_ERROR_DELAY:-"30000"}
@@ -26,6 +58,7 @@ websiteOffline=${WEBSITE_OFFLINE:-"false"}
 cat <<EOF > config.json
 {
   "applicationInsightsConnectionString": "$applicationInsightsConnectionString",
+  "adminBaseUrl": "$adminBaseUrl",
   "apiBaseUrl": "$apiBaseUrl",
   "checkStartAPIErrorDelay": $checkStartAPIErrorDelay,
   "checkStartAPIErrorMaxAttempts": $checkStartAPIErrorMaxAttempts,

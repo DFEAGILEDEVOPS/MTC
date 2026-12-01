@@ -1,5 +1,5 @@
 schedules:
-- cron: "0 8 * * 1-5"
+- cron: "0 9 * * 1-5"
   displayName: Weekday Playwright tests at 9 AM BST
   branches:
     include:
@@ -12,7 +12,7 @@ trigger:
 pr: none
 
 pool:
-  vmImage: 'ubuntu-latest'
+  vmImage: 'ubuntu-24.04'
 
 variables:
   - name: NODE_VERSION
@@ -21,6 +21,7 @@ variables:
 jobs:
   - job: PlaywrightDev
     displayName: 'Playwright - Dev'
+    timeoutInMinutes: 120
     variables:
       TEST_WORKDIR: 'test/pupil-hpa'
       E2E_SCRIPT: 'test:e2e:dev'
@@ -72,6 +73,32 @@ jobs:
           PUPIL_BASE_URL: '$(PUPIL_BASE_URL)'
           PUPIL_API_BASE_URL: '$(PUPIL_API_BASE_URL)'
           TEAMS_WEBHOOK_URL: '$(TEAMS_WEBHOOK_URL)'
+          SUPERUSER_USERNAME: '$(DEV_SUPERUSER_USERNAME)'
+          SUPERUSER_PASSWORD: '$(DEV_SUPERUSER_PASSWORD)'
+          TEACHER_USERNAME: '$(DEV_TEACHER_USERNAME)'
+          TEACHER_PASSWORD: '$(DEV_TEACHER_PASSWORD)'
+          SERVICE_MANAGER_PASSWORD: '$(DEV_SERVICE_MANAGER_PASSWORD)'
+          SERVICE_MANAGER_USERNAME: '$(DEV_SERVICE_MANAGER_USERNAME)'
+          SUPERUSER_SCHOOL_DFE_NUMBER: '$(DEV_SUPERUSER_SCHOOL_DFE_NUMBER)'
+          SUPERUSER_PUPIL_UPN: '$(DEV_SUPERUSER_PUPIL_UPN)'
+          SUPERUSER_MOVE_DESTINATION_DFE_NUMBER: '$(DEV_SUPERUSER_MOVE_DESTINATION_DFE_NUMBER)'
+
+      - script: |
+          set -e
+          emergency_status=0
+          PLAYWRIGHT_BLOB_OUTPUT_FILE=blob-report/03-dev-emergency.zip \
+            PLAYWRIGHT_JUNIT_OUTPUT_NAME=dev-e2e-results-emergency.xml \
+            npm run test:emergency:dev -- --reporter=blob,junit,line || emergency_status=$?
+          npm run report:merge:html
+          exit "$emergency_status"
+        workingDirectory: '$(TEST_WORKDIR)'
+        displayName: 'Run emergency off-switch tests after Dev E2E'
+        env:
+          CI: '1'
+          PLAYWRIGHT_HTML_REPORT_OPEN: never
+          PLAYWRIGHT_JUNIT_OUTPUT_DIR: 'test-results'
+          SUPERUSER_USERNAME: '$(DEV_SUPERUSER_USERNAME)'
+          SUPERUSER_PASSWORD: '$(DEV_SUPERUSER_PASSWORD)'
 
       - task: PublishTestResults@2
         condition: always()
@@ -106,6 +133,7 @@ jobs:
 
   - job: PlaywrightTest
     displayName: 'Playwright - Test'
+    timeoutInMinutes: 120
     variables:
       TEST_WORKDIR: 'test/pupil-hpa'
       E2E_SCRIPT: 'test:e2e:test'
@@ -157,6 +185,32 @@ jobs:
           PUPIL_BASE_URL: '$(PUPIL_BASE_URL)'
           PUPIL_API_BASE_URL: '$(PUPIL_API_BASE_URL)'
           TEAMS_WEBHOOK_URL: '$(TEAMS_WEBHOOK_URL)'
+          SUPERUSER_USERNAME: '$(TEST_SUPERUSER_USERNAME)'
+          SUPERUSER_PASSWORD: '$(TEST_SUPERUSER_PASSWORD)'
+          TEACHER_USERNAME: '$(TEST_TEACHER_USERNAME)'
+          TEACHER_PASSWORD: '$(TEST_TEACHER_PASSWORD)'
+          SERVICE_MANAGER_PASSWORD: '$(TEST_SERVICE_MANAGER_PASSWORD)'
+          SERVICE_MANAGER_USERNAME: '$(TEST_SERVICE_MANAGER_USERNAME)'
+          SUPERUSER_SCHOOL_DFE_NUMBER: '$(TEST_SUPERUSER_SCHOOL_DFE_NUMBER)'
+          SUPERUSER_PUPIL_UPN: '$(TEST_SUPERUSER_PUPIL_UPN)'
+          SUPERUSER_MOVE_DESTINATION_DFE_NUMBER: '$(TEST_SUPERUSER_MOVE_DESTINATION_DFE_NUMBER)'
+
+      - script: |
+          set -e
+          emergency_status=0
+          PLAYWRIGHT_BLOB_OUTPUT_FILE=blob-report/06-test-emergency.zip \
+            PLAYWRIGHT_JUNIT_OUTPUT_NAME=test-e2e-results-emergency.xml \
+            npm run test:emergency:test -- --reporter=blob,junit,line || emergency_status=$?
+          npm run report:merge:html
+          exit "$emergency_status"
+        workingDirectory: '$(TEST_WORKDIR)'
+        displayName: 'Run emergency off-switch tests after Test E2E'
+        env:
+          CI: '1'
+          PLAYWRIGHT_HTML_REPORT_OPEN: never
+          PLAYWRIGHT_JUNIT_OUTPUT_DIR: 'test-results'
+          SUPERUSER_USERNAME: '$(TEST_SUPERUSER_USERNAME)'
+          SUPERUSER_PASSWORD: '$(TEST_SUPERUSER_PASSWORD)'
 
       - task: PublishTestResults@2
         condition: always()
