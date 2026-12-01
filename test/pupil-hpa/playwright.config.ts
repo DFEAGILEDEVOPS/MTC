@@ -96,6 +96,7 @@ export default defineConfig({
     {
       name: 'dev-admin',
       testIgnore: [
+        'emergency-off-switch.playwright.spec.ts',
         'superuser-hdf.playwright.spec.ts',
         'local-hdf-setup.playwright.spec.ts',
         'local-hdf-teardown.playwright.spec.ts',
@@ -142,6 +143,7 @@ export default defineConfig({
     {
       name: 'test-admin',
       testIgnore: [
+        'emergency-off-switch.playwright.spec.ts',
         'superuser-hdf.playwright.spec.ts',
         'local-hdf-setup.playwright.spec.ts',
         'local-hdf-teardown.playwright.spec.ts',

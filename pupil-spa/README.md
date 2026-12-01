@@ -18,6 +18,8 @@ The following environment variables can be injected at start up...
 
 |Variable   |Type/Accepted Values   |Description   |
 |---|---|---|
+|`PUPIL_API_BASE_URL`   |`url`   |Pupil API base URL; defaults to `http://localhost:3003`. Also selects the admin hostname below.   |
+|`ADMIN_BASE_URL`   |`url`   |Optional explicit admin URL. When unset, empty or the localhost default, use the mapping below.   |
 |`API_URL`   |`url`   |in HPA mode this should target the pupil API.  In legacy mode it should be the base URL of the admin app   |
 |`AUTH_URL`   |`url`   | The full URL for pupil authentication   |
 |`AUTH_PING_URL`   |`url`   | The full URL for pinging pupil authentication |
@@ -33,6 +35,49 @@ The following environment variables can be injected at start up...
 |`SUBMISSION_PENDING_MIN_DISPLAY`   |`integer`   |The minimum amount of time in milliseconds that the completed check submission pending view should display for   |
 |`SUPPORT_NUMBER`   |`telephone number`   |The telephone number for helpdesk support   |
 |`WEBSITE_OFFLINE`   |`true / false`   |Disables the pupil spa and shows a downtime message   |
+
+## Admin hostname mapping
+
+At container startup, [gen_config.sh](./gen_config.sh) uses the existing
+`PUPIL_API_BASE_URL` to select the admin URL for the emergency availability check
+and holding-page redirect. No additional Azure setting or database change is
+needed for these mappings:
+
+The [pupil release configuration](../deploy/release-config/pupil-spa.base.txt)
+does not inject `ADMIN_BASE_URL` or depend on the `Env-AdminUrl` pipeline variable.
+An `ADMIN_BASE_URL` setting already present in Azure may remain after deployment;
+if retained, it is treated as an override as described below.
+
+| Pupil API URL | Admin URL |
+|---|---|
+| `https://devauth-as-mtc.azurewebsites.net` | `https://devadmin-as-mtc.azurewebsites.net` |
+| `https://testauth-as-mtc.azurewebsites.net` | `https://testadmin-as-mtc.azurewebsites.net` |
+| `https://pp-auth.multiplication-tables-check.service.gov.uk` | `https://pp-admin.multiplication-tables-check.service.gov.uk` |
+| `https://auth.multiplication-tables-check.service.gov.uk` | `https://admin.multiplication-tables-check.service.gov.uk` |
+| `http://localhost:3003` | `http://localhost:3001` |
+
+An explicit non-default `ADMIN_BASE_URL` takes precedence. API URLs with a trailing
+slash are also recognised. Other, unmapped environments require an
+explicit `ADMIN_BASE_URL` or a verified mapping added to the script. An unknown
+API URL without an explicit admin URL causes configuration generation and container
+startup to fail rather than silently using localhost or bypassing the switch.
+Local generation still loads the repository-root `.env` file when present.
+
+### If a hostname changes
+
+1. Update the API/admin pair in [gen_config.sh](./gen_config.sh), the corresponding
+   cases in [gen_config.test.cjs](./gen_config.test.cjs), and this table.
+2. Run `yarn test:config`, then rebuild and redeploy the pupil app.
+3. If the API hostname changes, update the existing `PUPIL_API_BASE_URL` deployment
+   value too. If an explicit `ADMIN_BASE_URL` override is in use, update that value;
+   it takes precedence over the mapping.
+4. Update affected environment URLs in the [Playwright configuration](../test/pupil-hpa/playwright.config.ts)
+   and [test pipeline](../azure-pipelines.yml). Verify the deployed
+   `/assets/config.json` contains the expected `apiBaseUrl` and `adminBaseUrl`,
+   then check sign-in and the emergency holding-page redirect.
+
+Changing only a mapped admin hostname requires a code update and pupil app
+redeployment, not new Azure settings or a database change.
 
 ## SAS Token
 

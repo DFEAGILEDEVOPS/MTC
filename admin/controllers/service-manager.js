@@ -3,6 +3,7 @@
 const settingsErrorMessages = require('../lib/errors/settings')
 const settingsValidator = require('../lib/validator/settings-validator')
 const settingService = require('../services/setting.service')
+const emergencyOffSwitchService = require('../services/emergency-off-switch.service')
 const pupilCensusService = require('../services/pupil-census.service')
 const pupilService = require('../services/pupil.service')
 const pupilEditService = require('../services/pupil-edit.service')
@@ -52,6 +53,37 @@ const controller = {
       })
     } catch (error) {
       next(error)
+    }
+  },
+
+  getEmergencyOffSwitch: async function getEmergencyOffSwitch (req, res, next) {
+    try {
+      res.locals.pageTitle = 'Emergency off-switch'
+      const successfulPost = req.params.status || false
+      req.breadcrumbs(res.locals.pageTitle)
+      const state = await emergencyOffSwitchService.get()
+      res.render('service-manager/emergency-off-switch', {
+        breadcrumbs: req.breadcrumbs(),
+        isEmergencyOffSwitchEnabled: state.isEnabled,
+        successfulPost
+      })
+    } catch (error) {
+      next(error)
+    }
+  },
+
+  postEmergencyOffSwitch: async function postEmergencyOffSwitch (req, res, next) {
+    const status = req.body?.emergencyOffSwitchStatus
+    if (status !== 'on' && status !== 'off') {
+      req.flash('error', 'Select whether the emergency off-switch should be on or off')
+      return res.redirect('/service-manager/emergency-off-switch')
+    }
+
+    try {
+      await emergencyOffSwitchService.update(status === 'on', req.user.id)
+      return res.redirect('/service-manager/emergency-off-switch/updated')
+    } catch (error) {
+      return next(error)
     }
   },
 
