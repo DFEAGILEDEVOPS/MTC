@@ -31,7 +31,7 @@
     "watch:integration": "yarn jest --watch --coverage=no --config ./tests-integration/jest.integration.config.js"
   },
   "mtc": {
-    "assets-version": "7d46be517be71641f1d8eda9e926b3a8"
+    "assets-version": "d262c114a902fda4909ca1ff35357b8d"
   },
   "engines": {
     "node": ">= 18"

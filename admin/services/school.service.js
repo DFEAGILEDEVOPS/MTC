@@ -39,6 +39,18 @@ const schoolService = {
     return schoolDataService.sqlFindOneById(id)
   },
 
+  /**
+   * Flag that the school's results page has been viewed.
+   * @param {number} schoolId
+   * @returns {Promise<void>}
+   */
+  setResultsViewed: async function setResultsViewed (schoolId) {
+    if (!schoolId) {
+      throw new Error('schoolId is required')
+    }
+    await schoolDataService.sqlSetResultsViewed(schoolId)
+  },
+
   searchForSchool: async function searchForSchool (query) {
     if (query === undefined || query === null || query === '') {
       throw new Error('query is required')

@@ -96,6 +96,23 @@ const schoolDataService = {
   },
 
   /**
+   * Flag that the results page has been viewed by a teacher at the school.
+   * Only updates the row the first time, so repeat views do not write.
+   * @param {number} schoolId
+   * @return {Promise<any>}
+   */
+  sqlSetResultsViewed: async function sqlSetResultsViewed (schoolId) {
+    const sql = `
+      UPDATE mtc_admin.[school]
+      SET resultsViewed = 1
+      WHERE id = @schoolId
+      AND resultsViewed = 0
+    `
+    const params = [{ name: 'schoolId', value: schoolId, type: TYPES.Int }]
+    return sqlService.modify(sql, params)
+  },
+
+  /**
    * Find school by array of ids.
    * @param ids
    * @returns {Promise<*>}

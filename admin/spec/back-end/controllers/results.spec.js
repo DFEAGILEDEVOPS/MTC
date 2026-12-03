@@ -12,6 +12,8 @@ const resultPageAvailabilityService = require('../../../services/results-page-av
 const resultService = require('../../../services/result.service')
 const ctfService = require('../../../services/ctf/ctf.service')
 const checkWindowPhaseConsts = require('../../../lib/consts/check-window-phase')
+const roles = require('../../../lib/consts/roles')
+const schoolService = require('../../../services/school.service')
 
 describe('results controller:', () => {
   let next
@@ -81,6 +83,52 @@ describe('results controller:', () => {
         groups: mockGroups,
         breadcrumbs: undefined,
         checkWindowPhaseIsReadOnly: false
+      })
+    })
+
+    describe('resultsViewed flag', () => {
+      function setupMocks (res) {
+        jest.spyOn(res, 'render').mockImplementation()
+        jest.spyOn(checkWindowV2Service, 'getActiveCheckWindow').mockResolvedValue({ id: 1 })
+        jest.spyOn(groupService, 'getGroups').mockResolvedValue(mockGroups)
+        jest.spyOn(headteacherDeclarationService, 'isHdfSubmittedForCurrentCheck').mockResolvedValue(true)
+        jest.spyOn(resultPageAvailabilityService, 'getResultsOpeningDate').mockImplementation()
+        jest.spyOn(resultPageAvailabilityService, 'isResultsFeatureAccessible').mockReturnValue(true)
+        jest.spyOn(resultPageAvailabilityService, 'isResultsPageAccessibleForIncompleteHdfs').mockReturnValue(true)
+        jest.spyOn(resultService, 'getPupilResultData').mockResolvedValue(mockPupilData)
+      }
+
+      test('is set when a teacher views the results', async () => {
+        const res = getRes()
+        const req = getReq(reqParams)
+        req.user = { School: 9991001, schoolId: 42, role: roles.teacher }
+        setupMocks(res)
+        jest.spyOn(schoolService, 'setResultsViewed').mockResolvedValue()
+        await controller.getViewResultsPage(req, res, next)
+        expect(schoolService.setResultsViewed).toHaveBeenCalledWith(42)
+        expect(res.render).toHaveBeenCalledWith('results/view-results', expect.anything())
+      })
+
+      test('is not set when helpdesk is impersonating a school', async () => {
+        const res = getRes()
+        const req = getReq(reqParams)
+        req.user = { School: 9991001, schoolId: 42, role: roles.helpdesk }
+        setupMocks(res)
+        jest.spyOn(schoolService, 'setResultsViewed').mockReset().mockResolvedValue()
+        await controller.getViewResultsPage(req, res, next)
+        expect(schoolService.setResultsViewed).not.toHaveBeenCalled()
+        expect(res.render).toHaveBeenCalledWith('results/view-results', expect.anything())
+      })
+
+      test('still renders the results when setting the flag fails', async () => {
+        const res = getRes()
+        const req = getReq(reqParams)
+        req.user = { School: 9991001, schoolId: 42, role: roles.teacher }
+        setupMocks(res)
+        jest.spyOn(schoolService, 'setResultsViewed').mockRejectedValue(new Error('db error'))
+        await controller.getViewResultsPage(req, res, next)
+        expect(next).not.toHaveBeenCalled()
+        expect(res.render).toHaveBeenCalledWith('results/view-results', expect.anything())
       })
     })
 
