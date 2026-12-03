@@ -333,6 +333,47 @@ describe('results controller:', () => {
       expect(response).toBe('<CTfile>mock</CTfile>')
     })
 
+    describe('ctfDownloaded flag', () => {
+      function setup (user, query = {}) {
+        const res = getRes()
+        res.attachment = jest.fn()
+        res.send = jest.fn()
+        const req = getReq({ ...reqParams, query })
+        req.user = user
+        jest.spyOn(ctfService, 'getSchoolResultDataAsXmlString').mockReturnValue('<CTfile>mock</CTfile>')
+        jest.spyOn(schoolService, 'setCtfDownloaded').mockReset().mockResolvedValue()
+        return { req, res }
+      }
+
+      test('is set when a teacher downloads the file', async () => {
+        const { req, res } = setup({ schoolId: 42, School: 9991001, role: roles.teacher })
+        await controller.getCtfDownload(req, res, next)
+        expect(schoolService.setCtfDownloaded).toHaveBeenCalledWith(42)
+        expect(res.send).toHaveBeenCalledWith('<CTfile>mock</CTfile>')
+      })
+
+      test('is not set when helpdesk is impersonating a school', async () => {
+        const { req, res } = setup({ schoolId: 42, School: 9991001, role: roles.helpdesk })
+        await controller.getCtfDownload(req, res, next)
+        expect(schoolService.setCtfDownloaded).not.toHaveBeenCalled()
+        expect(res.send).toHaveBeenCalled()
+      })
+
+      test('is not set for an inline view', async () => {
+        const { req, res } = setup({ schoolId: 42, School: 9991001, role: roles.teacher }, { inline: '1' })
+        await controller.getCtfDownload(req, res, next)
+        expect(schoolService.setCtfDownloaded).not.toHaveBeenCalled()
+      })
+
+      test('still sends the file when setting the flag fails', async () => {
+        const { req, res } = setup({ schoolId: 42, School: 9991001, role: roles.teacher })
+        schoolService.setCtfDownloaded.mockRejectedValue(new Error('db error'))
+        await controller.getCtfDownload(req, res, next)
+        expect(next).not.toHaveBeenCalled()
+        expect(res.send).toHaveBeenCalledWith('<CTfile>mock</CTfile>')
+      })
+    })
+
     test('calls next() if there is an error thrown from processing', async () => {
       const res = getRes()
       res.attachment = jest.fn()

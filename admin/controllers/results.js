@@ -110,6 +110,15 @@ controller.getCtfDownload = async function getCtfDownload (req, res, next) {
     const xml = await ctfService.getSchoolResultDataAsXmlString(req.user.schoolId, req.user.timezone)
     const dfeNumber = req.user.School
     if (!req.query.inline) {
+      // Only a teacher downloading counts; helpdesk impersonating a school keeps their own role
+      if (req.user.role === roles.teacher) {
+        try {
+          await schoolService.setCtfDownloaded(req.user.schoolId)
+        } catch (error) {
+          // Failing to record the flag should not stop the teacher downloading their results
+          logger.error('Failed to set ctfDownloaded flag', error)
+        }
+      }
       res.attachment(`${dfeNumber}_MTC_${dfeNumber}_001.xml`)
     }
     res.header('Content-type', 'text/xml')

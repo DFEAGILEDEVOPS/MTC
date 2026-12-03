@@ -113,6 +113,23 @@ const schoolDataService = {
   },
 
   /**
+   * Flag that the results CTF file has been downloaded by a teacher at the school.
+   * Only updates the row the first time, so repeat downloads do not write.
+   * @param {number} schoolId
+   * @return {Promise<any>}
+   */
+  sqlSetCtfDownloaded: async function sqlSetCtfDownloaded (schoolId) {
+    const sql = `
+      UPDATE mtc_admin.[school]
+      SET ctfDownloaded = 1
+      WHERE id = @schoolId
+      AND ctfDownloaded = 0
+    `
+    const params = [{ name: 'schoolId', value: schoolId, type: TYPES.Int }]
+    return sqlService.modify(sql, params)
+  },
+
+  /**
    * Find school by array of ids.
    * @param ids
    * @returns {Promise<*>}

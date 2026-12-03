@@ -12,6 +12,18 @@ const moment = require('moment-timezone')
 const dateService = require('../../../services/date.service')
 
 describe('school.service', () => {
+  describe('setCtfDownloaded', () => {
+    test('throws if schoolId is missing', async () => {
+      await expect(sut.setCtfDownloaded()).rejects.toThrow('schoolId is required')
+    })
+
+    test('delegates to the data service', async () => {
+      jest.spyOn(schoolDataService, 'sqlSetCtfDownloaded').mockResolvedValue()
+      await sut.setCtfDownloaded(42)
+      expect(schoolDataService.sqlSetCtfDownloaded).toHaveBeenCalledWith(42)
+    })
+  })
+
   describe('setResultsViewed', () => {
     test('throws if schoolId is missing', async () => {
       await expect(sut.setResultsViewed()).rejects.toThrow('schoolId is required')

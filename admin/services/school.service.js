@@ -51,6 +51,18 @@ const schoolService = {
     await schoolDataService.sqlSetResultsViewed(schoolId)
   },
 
+  /**
+   * Flag that the school's results CTF file has been downloaded.
+   * @param {number} schoolId
+   * @returns {Promise<void>}
+   */
+  setCtfDownloaded: async function setCtfDownloaded (schoolId) {
+    if (!schoolId) {
+      throw new Error('schoolId is required')
+    }
+    await schoolDataService.sqlSetCtfDownloaded(schoolId)
+  },
+
   searchForSchool: async function searchForSchool (query) {
     if (query === undefined || query === null || query === '') {
       throw new Error('query is required')
