@@ -21,7 +21,47 @@
           <% if (run.message) { %><div class="govuk-inset-text"><%= run.message %></div><% } %>
           <p class="govuk-body">Dead letters before / after: <%= run.deadLetterCountBefore ?? 'Unavailable' %> / <%= run.deadLetterCountAfter ?? 'Unavailable' %></p>
           <p class="govuk-body">Inventoried: <%= run.inventoryCount %>. Checked: <%= run.checkedCount %>.</p>
-          <p class="govuk-body">Eligible: <%= run.eligibleCount %>. Removed: <%= run.removedCount %>. Retained: <%= run.retainedCount %>. Failed or unconfirmed: <%= run.failedCount %>.</p>
+          <%
+            const outcomeSegments = [
+              { label: 'Eligible', count: run.eligibleCount, colour: '#1d70b8' },
+              { label: 'Removed', count: run.removedCount, colour: '#00703c' },
+              { label: 'Retained', count: run.retainedCount, colour: '#f47738' },
+              { label: 'Failed or unconfirmed', count: run.failedCount, colour: '#d4351c' }
+            ]
+            const classifiedCount = outcomeSegments.reduce((sum, s) => sum + (s.count || 0), 0)
+            const pendingCount = Math.max((run.inventoryCount || 0) - classifiedCount, 0)
+            if (pendingCount > 0) outcomeSegments.push({ label: 'Not yet checked', count: pendingCount, colour: '#b1b4b6' })
+            const chartTotal = classifiedCount + pendingCount
+            const radius = 15.9155 // circumference of 100 so dash lengths are percentages
+            let offset = 25 // start at 12 o'clock
+          %>
+          <% if (chartTotal > 0) { %>
+            <div id="dlq-outcome-chart" class="govuk-!-margin-bottom-6" style="display: flex; flex-wrap: wrap; align-items: center; gap: 30px;">
+              <svg width="200" height="200" viewBox="0 0 42 42" role="img" aria-labelledby="dlq-chart-title dlq-chart-desc" focusable="false">
+                <title id="dlq-chart-title">Outcome of dead-letter messages</title>
+                <desc id="dlq-chart-desc"><%= outcomeSegments.map(s => s.label + ': ' + s.count).join(', ') %></desc>
+                <circle cx="21" cy="21" r="<%= radius %>" fill="none" stroke="#f3f2f1" stroke-width="6"></circle>
+                <% outcomeSegments.forEach(segment => { %>
+                  <% if (segment.count > 0) { %>
+                    <% const percent = (segment.count / chartTotal) * 100 %>
+                    <circle cx="21" cy="21" r="<%= radius %>" fill="none" stroke="<%= segment.colour %>" stroke-width="6"
+                      stroke-dasharray="<%= percent.toFixed(3) %> <%= (100 - percent).toFixed(3) %>" stroke-dashoffset="<%= offset.toFixed(3) %>"></circle>
+                    <% offset -= percent %>
+                  <% } %>
+                <% }) %>
+                <text x="21" y="21" text-anchor="middle" font-size="6" font-weight="bold" fill="#0b0c0c" dy="0.1em"><%= chartTotal %></text>
+                <text x="21" y="26" text-anchor="middle" font-size="2.6" fill="#505a5f">messages</text>
+              </svg>
+              <ul class="govuk-list" aria-label="Outcome breakdown">
+                <% outcomeSegments.forEach(segment => { %>
+                  <li>
+                    <span aria-hidden="true" style="display: inline-block; width: 14px; height: 14px; margin-right: 8px; vertical-align: middle; background: <%= segment.colour %>;"></span>
+                    <%= segment.label %>: <strong><%= segment.count %></strong> (<%= Math.round((segment.count / chartTotal) * 100) %>%)
+                  </li>
+                <% }) %>
+              </ul>
+            </div>
+          <% } %>
           <p class="govuk-body"><a class="govuk-link" href="/tech-support/dlq-reconcile?runId=<%= run.runId %>&amp;page=<%= page %>">Refresh results</a></p>
           <% if (run.mode === 'preview' && run.status === 'Completed' && run.eligibleCount > 0 && !active) { %>
             <form action="/tech-support/dlq-reconcile?runId=<%= run.runId %>" method="post">
