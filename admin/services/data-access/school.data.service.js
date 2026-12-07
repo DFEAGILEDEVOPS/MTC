@@ -104,7 +104,8 @@ const schoolDataService = {
   sqlSetResultsViewed: async function sqlSetResultsViewed (schoolId) {
     const sql = `
       UPDATE mtc_admin.[school]
-      SET resultsViewed = 1
+      SET resultsViewed = 1,
+          resultsViewedAt = GETUTCDATE()
       WHERE id = @schoolId
       AND resultsViewed = 0
     `
@@ -121,7 +122,8 @@ const schoolDataService = {
   sqlSetCtfDownloaded: async function sqlSetCtfDownloaded (schoolId) {
     const sql = `
       UPDATE mtc_admin.[school]
-      SET ctfDownloaded = 1
+      SET ctfDownloaded = 1,
+          ctfDownloadedAt = GETUTCDATE()
       WHERE id = @schoolId
       AND ctfDownloaded = 0
     `
