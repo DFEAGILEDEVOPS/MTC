@@ -53,6 +53,7 @@ export class SubmitController {
         logger.alert(`Message received but rejected from Service Bus as being too large: message size is ${req.body?.length}`)
         return apiResponse.messageTooLarge(res)
       }
+      logger.error(`Check submission failed: ${String(error)}`)
       return apiResponse.serverError(res)
     }
     return apiResponse.sendJson(res, {})

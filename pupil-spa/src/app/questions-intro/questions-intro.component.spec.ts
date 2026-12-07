@@ -39,7 +39,6 @@ describe('QuestionsIntroComponent', () => {
         TokenService,
         StorageService,
         CheckStartService,
-        CheckStartService,
         AppUsageService,
         AuditEntryFactory,
         provideHttpClient(withInterceptorsFromDi()),
@@ -75,13 +74,23 @@ describe('QuestionsIntroComponent', () => {
           expect(g).toBe(null);
         });
         await component.onClick();
-        fixture.whenStable().then(() => {
-          fixture.detectChanges();
-          expect(auditEntryInserted instanceof CheckStarted).toBeTruthy();
-        });
+        expect(auditEntryInserted instanceof CheckStarted).toBeTruthy();
         expect(checkStartService.submit).toHaveBeenCalledTimes(1);
       }));
     });
+
+    it('starts immediately without an API acknowledgement while the existing start notification is pending', async () => {
+      let resolveStart: () => void
+      spyOn(checkStartService, 'submit').and.returnValue(new Promise<void>(resolve => { resolveStart = resolve }))
+      spyOn(component.clickEvent, 'emit')
+
+      const start = component.onClick()
+      expect(component.clickEvent.emit).toHaveBeenCalledOnceWith(null)
+      expect(auditEntryInserted instanceof CheckStarted).toBeTruthy()
+      TestBed.inject(HttpTestingController).expectNone(request => request.url.endsWith('/check-start'))
+      resolveStart()
+      await start
+    })
   });
 
   describe('audit entry', () => {

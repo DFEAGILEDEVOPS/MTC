@@ -18,6 +18,7 @@
     "coverage": "yarn genconfig && ng test --no-watch --browsers ChromeHeadless --code-coverage",
     "test-single": "yarn genconfig && ng test --watch false --browsers ChromeHeadless",
     "test:single": "yarn test-single",
+    "test:config": "node --test gen_config.test.cjs",
     "genconfig": "./gen_config.sh && mv config.json src/assets/config.json",
     "lint": "ng lint",
     "runUnsupportedBrowserTests": "./unsupported-browser-tests/run-unsupported-browser-tests.sh"
