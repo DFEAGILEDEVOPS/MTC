@@ -16,15 +16,15 @@ function renderHome (serviceMessages) {
 
 describe('superuser homepage', () => {
   test('renders the pupil search link and description', () => {
-    const html = renderHome([])
+    const html = renderHome([]).replace(/\s+/g, ' ')
     expect(html).toContain('href="/service-manager/pupil-search">Pupil search</a>')
-    expect(html).toContain('<p>Administer Pupils</p>')
+    expect(html).toContain('Search pupils by UPN. This function includes the ability to freeze and annul pupils as a result of maladministration, edit pupil details, and move pupils between schools.')
   })
 
   test('links to the service message overview instead of directly to the create form', () => {
     const html = renderHome([])
     expect(html).toContain('href="/service-message">Service message</a>')
-    expect(html).toContain('<p>Add or delete a global service message for the school homepage</p>')
+    expect(html).toContain('<p>Add or delete a global service message for pages on the service.</p>')
     expect(html).not.toContain('href="/service-message/service-message-form"')
   })
 
