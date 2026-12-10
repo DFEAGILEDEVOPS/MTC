@@ -28,6 +28,10 @@ const getTestError = require('../controllers/test-error')
 
 /* GET home page. */
 router.get('/', (req, res) => home(req, res))
+router.get('/emergency-off-switch-service-unavailable', (req, res) => {
+  res.locals.pageTitle = 'Multiplication tables check temporarily closed'
+  res.render('availability/emergency-off-switch-service-unavailable', { isPupil: req.query.source === 'pupil' })
+})
 /* Login page */
 router.get('/sign-in', (req, res) => getSignIn(req, res))
 /* signed out (dfe signin only) */
@@ -42,6 +46,11 @@ router.get('/unauthorised', (req, res) => getUnauthorised(req, res))
 router.get('/test-developer', isAuthenticated(roles.testDeveloper), (req, res, next) => testDeveloperController.getTestDeveloperHomePage(req, res, next))
 /* Service manager routing */
 router.get('/service-manager', isAuthenticated(roles.serviceManager), (req, res, next) => getServiceManagerHome(req, res, next))
+router.get('/superuser', isAuthenticated(roles.superUser), (req, res) => {
+  res.locals.pageTitle = 'MTC Superuser Homepage'
+  req.breadcrumbs(res.locals.pageTitle)
+  res.render('superuser/home', { breadcrumbs: req.breadcrumbs() })
+})
 /* Contact page */
 router.get('/contact', (req, res) => getContactPage(req, res))
 /* Cookies page */

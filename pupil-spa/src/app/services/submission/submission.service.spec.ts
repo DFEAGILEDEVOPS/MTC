@@ -142,6 +142,26 @@ describe('submission service', () => {
     expect(httpServiceSpy.post).toHaveBeenCalledWith(jasmine.anything(), jasmine.anything(), jasmine.anything(), APP_CONFIG.checkSubmissionAPIErrorMaxAttempts)
   })
 
+  it('retries the original submission payload without an attempt id', async () => {
+    const payload = {
+      tokens: { checkSubmission: { url: 'url', token: 'jwt' } },
+      checkCode: 'check-code',
+      school: { uuid: 'school-uuid' }
+    }
+    httpServiceSpy.post.and.returnValues(Promise.reject(new Error('temporary failure')), Promise.resolve())
+    await expectAsync(sut.submit(payload)).toBeRejected()
+    await sut.submit(payload)
+    expect(httpServiceSpy.post.calls.count()).toBe(2)
+    const expectedPostBody = {
+      archive: CompressorService.compressToGzip(JSON.stringify(payload)),
+      version: SubmissionService.SubmittedCheckVersion4,
+      checkCode: payload.checkCode,
+      schoolUUID: payload.school.uuid
+    }
+    expect(httpServiceSpy.post.calls.argsFor(0)[1]).toEqual(expectedPostBody)
+    expect(httpServiceSpy.post.calls.argsFor(1)[1]).toEqual(expectedPostBody)
+  })
+
   it('original error should bubble up when submission fails', async () => {
     httpServiceSpy.post.and.throwError(new Error('submission-failed'))
     const payload = {

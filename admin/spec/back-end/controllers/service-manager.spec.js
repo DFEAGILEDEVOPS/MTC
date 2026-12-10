@@ -3,6 +3,7 @@ const httpMocks = require('node-mocks-http')
 
 const controller = require('../../../controllers/service-manager')
 const settingService = require('../../../services/setting.service')
+const emergencyOffSwitchService = require('../../../services/emergency-off-switch.service')
 const sceService = require('../../../services/sce.service')
 const pupilCensusService = require('../../../services/pupil-census.service')
 const sceSchoolValidator = require('../../../lib/validator/sce-school-validator')
@@ -21,6 +22,14 @@ const moment = require('moment-timezone')
 const { ServiceManagerSchoolService } = require('../../../services/service-manager/school/school.service')
 const { PupilFreezeService } = require('../../../services/service-manager/pupil-freeze/pupil-freeze.service')
 const { ServiceManagerAttendanceService } = require('../../../services/service-manager/attendance/service-manager.attendance.service')
+const { PupilHistoryService } = require('../../../services/pupil-history/pupil-history-service')
+const roles = require('../../../lib/consts/roles')
+const serviceManagerRouter = require('../../../routes/service-manager')
+const ejs = require('ejs')
+const fs = require('fs')
+const path = require('path')
+const pupilService = require('../../../services/pupil.service')
+const pupilAddService = require('../../../services/pupil-add-service')
 
 describe('service manager controller:', () => {
   let next
@@ -35,6 +44,7 @@ describe('service manager controller:', () => {
 
   function getReq (params) {
     const req = httpMocks.createRequest(params)
+    req.user = { role: roles.serviceManager, ...(req.user || {}) }
     req.breadcrumbs = jest.fn()
     req.flash = jest.fn()
     return req
@@ -48,6 +58,63 @@ describe('service manager controller:', () => {
     jest.restoreAllMocks()
   })
 
+  describe('pupil and organisation administration route permissions', () => {
+    const routes = [
+      ['get', '/organisations/search'],
+      ['post', '/organisations/search'],
+      ['get', '/organisations/:slug'],
+      ['get', '/organisations/:slug/edit'],
+      ['post', '/organisations/:slug/edit'],
+      ['get', '/pupil/freeze/:slug'],
+      ['post', '/pupil/freeze/:slug'],
+      ['get', '/pupil/thaw/:slug'],
+      ['post', '/pupil/thaw/:slug'],
+      ['get', '/pupil/edit/:slug'],
+      ['post', '/pupil/edit'],
+      ['get', '/annul-pupil/:slug'],
+      ['post', '/annul-pupil/:slug'],
+      ['get', '/annul-pupil-undo/:slug'],
+      ['post', '/annul-pupil-undo/:slug']
+    ]
+
+    test.each(routes)('%s %s allows service-manager and superuser but rejects other roles', (method, routePath) => {
+      const layer = serviceManagerRouter.stack.find(({ route }) => route?.path === routePath && route.methods[method])
+      expect(layer).toBeDefined()
+      for (const role of Object.values(roles)) {
+        const req = getReq({ user: { id: 1, role }, isAuthenticated: () => true })
+        const res = getRes()
+        const routeNext = jest.fn()
+        layer.route.stack[0].handle(req, res, routeNext)
+        if (role === roles.serviceManager || role === roles.superUser) {
+          expect(routeNext).toHaveBeenCalledTimes(1)
+          expect(res.redirect).not.toHaveBeenCalled()
+        } else {
+          expect(routeNext).not.toHaveBeenCalled()
+          expect(res.redirect).toHaveBeenCalledWith('/unauthorised')
+        }
+      }
+    })
+
+    test.each(['get', 'post'])('%s /emergency-off-switch allows service-manager only', (method) => {
+      const routePath = method === 'get' ? '/emergency-off-switch/:status?' : '/emergency-off-switch'
+      const layer = serviceManagerRouter.stack.find(({ route }) => route?.path === routePath && route.methods[method])
+      expect(layer).toBeDefined()
+      for (const role of Object.values(roles)) {
+        const req = getReq({ user: { id: 1, role }, isAuthenticated: () => true })
+        const res = getRes()
+        const routeNext = jest.fn()
+        layer.route.stack[0].handle(req, res, routeNext)
+        if (role === roles.serviceManager) {
+          expect(routeNext).toHaveBeenCalledTimes(1)
+          expect(res.redirect).not.toHaveBeenCalled()
+        } else {
+          expect(routeNext).not.toHaveBeenCalled()
+          expect(res.redirect).toHaveBeenCalledWith('/unauthorised')
+        }
+      }
+    })
+  })
+
   describe('getServiceManagerHome', () => {
     const goodReqParams = {
       method: 'GET',
@@ -59,6 +126,126 @@ describe('service manager controller:', () => {
       const req = getReq(goodReqParams)
       await controller.getServiceManagerHome(req, res, next)
       expect(res.render).toHaveBeenCalled()
+    })
+  })
+
+  describe('getEmergencyOffSwitch', () => {
+    test('renders the persisted switch state with the page', async () => {
+      const req = getReq({ method: 'GET', url: '/service-manager/emergency-off-switch' })
+      req.breadcrumbs.mockReturnValue([])
+      const res = getRes()
+      jest.spyOn(emergencyOffSwitchService, 'get').mockResolvedValue({ isEnabled: false })
+      res.render.mockImplementation((view, data) => {
+        const template = fs.readFileSync(path.join(__dirname, '../../../views', `${view}.ejs`), 'utf8')
+        const html = ejs.render(template, {
+          ...data,
+          csrftoken: 'test-csrf-token',
+          guidancePdf: '/guidance.pdf',
+          partial: () => ''
+        })
+        expect(html).toContain('<h1 class="govuk-heading-xl">Emergency off-switch</h1>')
+        expect(html).toMatch(/id="switch-off"[^>]*checked/)
+        expect(html).toMatch(/for="switch-on">\s*On\s*<\/label>/)
+        expect(html).toMatch(/for="switch-off">\s*Off\s*<\/label>/)
+      })
+
+      await controller.getEmergencyOffSwitch(req, res, next)
+
+      expect(res.locals.pageTitle).toBe('Emergency off-switch')
+      expect(req.breadcrumbs).toHaveBeenCalledWith('Emergency off-switch')
+      expect(res.render).toHaveBeenCalledWith('service-manager/emergency-off-switch', {
+        breadcrumbs: [],
+        isEmergencyOffSwitchEnabled: false,
+        successfulPost: false
+      })
+      expect(emergencyOffSwitchService.get).toHaveBeenCalled()
+      expect(next).not.toHaveBeenCalled()
+    })
+
+    test('renders the success message after an update', async () => {
+      const req = getReq({
+        method: 'GET',
+        url: '/service-manager/emergency-off-switch/updated',
+        params: { status: 'updated' }
+      })
+      req.breadcrumbs.mockReturnValue([])
+      const res = getRes()
+      jest.spyOn(emergencyOffSwitchService, 'get').mockResolvedValue({ isEnabled: true })
+
+      await controller.getEmergencyOffSwitch(req, res, next)
+
+      expect(res.render).toHaveBeenCalledWith('service-manager/emergency-off-switch', {
+        breadcrumbs: [],
+        isEmergencyOffSwitchEnabled: true,
+        successfulPost: 'updated'
+      })
+    })
+
+    test('passes rendering errors to the error handler', async () => {
+      const req = getReq()
+      const res = getRes()
+      const error = new Error('Unable to read emergency off-switch state')
+      jest.spyOn(emergencyOffSwitchService, 'get').mockRejectedValue(error)
+
+      await controller.getEmergencyOffSwitch(req, res, next)
+
+      expect(next).toHaveBeenCalledWith(error)
+    })
+  })
+
+  describe('postEmergencyOffSwitch', () => {
+    test.each([
+      ['on', true],
+      ['off', false]
+    ])('saves the "%s" state and redirects', async (status, isEnabled) => {
+      const req = getReq({
+        method: 'POST',
+        url: '/service-manager/emergency-off-switch',
+        body: { emergencyOffSwitchStatus: status },
+        user: { id: 42 }
+      })
+      const res = getRes()
+      jest.spyOn(emergencyOffSwitchService, 'update').mockResolvedValue({})
+
+      await controller.postEmergencyOffSwitch(req, res, next)
+
+      expect(emergencyOffSwitchService.update).toHaveBeenCalledWith(isEnabled, 42)
+      expect(res.redirect).toHaveBeenCalledWith('/service-manager/emergency-off-switch/updated')
+      expect(next).not.toHaveBeenCalled()
+    })
+
+    test('rejects invalid status without updating the switch', async () => {
+      const req = getReq({
+        method: 'POST',
+        url: '/service-manager/emergency-off-switch',
+        body: { emergencyOffSwitchStatus: 'enabled' }
+      })
+      const res = getRes()
+      jest.spyOn(emergencyOffSwitchService, 'update')
+
+      await controller.postEmergencyOffSwitch(req, res, next)
+
+      expect(emergencyOffSwitchService.update).not.toHaveBeenCalled()
+      expect(req.flash).toHaveBeenCalledWith('error', expect.stringContaining('Select whether'))
+      expect(res.redirect).toHaveBeenCalledWith('/service-manager/emergency-off-switch')
+      expect(next).not.toHaveBeenCalled()
+    })
+
+    test('passes persistence errors to the error handler', async () => {
+      const req = getReq({
+        method: 'POST',
+        url: '/service-manager/emergency-off-switch',
+        body: { emergencyOffSwitchStatus: 'on' },
+        user: { id: 42 }
+      })
+      const res = getRes()
+      const error = new Error('Unable to update emergency off-switch')
+      jest.spyOn(emergencyOffSwitchService, 'update').mockRejectedValue(error)
+
+      await controller.postEmergencyOffSwitch(req, res, next)
+
+      expect(next).toHaveBeenCalledWith(error)
+      expect(res.redirect).not.toHaveBeenCalled()
     })
   })
 
@@ -475,6 +662,14 @@ describe('service manager controller:', () => {
       const args = res.render.mock.calls[0]
       expect(res.render).toHaveBeenCalled()
       expect(args[0]).toBe('service-manager/organisations-search')
+      expect(args[1].cancelPath).toBe('/service-manager/organisations')
+    })
+
+    test('returns superuser to its home page from organisation search', async () => {
+      const res = getRes()
+      const req = getReq({ ...goodReq, user: { role: roles.superUser } })
+      await controller.getSearch(req, res, next)
+      expect(res.render.mock.calls[0][1].cancelPath).toBe('/superuser')
     })
   })
 
@@ -582,15 +777,17 @@ describe('service manager controller:', () => {
       expect(schoolService.getSchoolAudits).toHaveBeenCalled()
     })
 
-    test('renders the organisation detail page', async () => {
+    test.each([roles.serviceManager, roles.superUser])('renders the organisation detail page with editing for %s', async (role) => {
       const res = getRes()
-      const req = getReq()
+      const req = getReq({ user: { role } })
       jest.spyOn(schoolService, 'findOneBySlug').mockResolvedValue(mockSchool)
       jest.spyOn(schoolService, 'getSchoolAudits').mockResolvedValue(mockAudits)
       await controller.getViewOrganisation(req, res, next)
       const args = res.render.mock.calls[0]
       expect(res.render).toHaveBeenCalled()
       expect(args[0]).toBe('service-manager/organisation-detail')
+      expect(args[1].canEditOrganisation).toBe(true)
+      expect(args[1].canViewAuditHistory).toBe(role === roles.serviceManager)
     })
   })
 
@@ -613,11 +810,11 @@ describe('service manager controller:', () => {
       expect(next).toHaveBeenCalled()
     })
 
-    test('calls res.render', async () => {
+    test.each([roles.serviceManager, roles.superUser])('renders the organisation edit page for %s', async (role) => {
       const params = {
         slug: uuid.NIL
       }
-      const req = getReq(params)
+      const req = getReq({ ...params, user: { role } })
       const res = getRes()
       const school = {
         name: 'Test school',
@@ -628,7 +825,8 @@ describe('service manager controller:', () => {
       }
       jest.spyOn(schoolService, 'findOneBySlug').mockResolvedValue(school)
       await controller.getEditOrganisation(req, res, next)
-      expect(res.render).toHaveBeenCalled()
+      expect(res.render).toHaveBeenCalledWith('service-manager/organisation-detail-edit', expect.any(Object))
+      expect(req.breadcrumbs).toHaveBeenCalledWith('Manage organisations', role === roles.superUser ? '/superuser' : '/service-manager/organisations')
     })
 
     test('by default it shows the same defaults as the school', async () => {
@@ -704,12 +902,13 @@ describe('service manager controller:', () => {
       expect(res.redirect).toHaveBeenCalled()
     })
 
-    test('happy path: it converts the incoming strings to JS types suitable for the service, and calls the service to persist the data', async () => {
+    test.each([roles.serviceManager, roles.superUser])('converts and saves organisation edits for %s', async (role) => {
       const res = getRes()
       const req = getReq()
       const userId = 9999
       req.user = {
-        id: userId
+        id: userId,
+        role
       }
       req.body = {
         name: ' updated name ',
@@ -725,6 +924,7 @@ describe('service manager controller:', () => {
         leaCode: 999,
         estabCode: 1999,
         urn: 888900,
+        urlSlug: 'abc-slug',
         typeOfEstablishmentCode: 10
       }
       jest.spyOn(schoolService, 'findOneBySlug').mockResolvedValue(school)
@@ -738,13 +938,16 @@ describe('service manager controller:', () => {
       expect(schoolUpdateArg.urn).toBe(8888)
       const userIdArg = schoolService.updateSchool.mock.calls[0][2]
       expect(userIdArg).toEqual(userId)
+      expect(req.flash).toHaveBeenCalledWith('info', 'School updated')
+      expect(res.redirect).toHaveBeenCalledWith('/service-manager/organisations/abc-slug')
     })
 
-    test('if there is a validation error then the user is redirected to the edit page to correct the errors', async () => {
+    test.each([roles.serviceManager, roles.superUser])('redisplays the edit page on validation errors for %s', async (role) => {
       const res = getRes()
       const req = getReq()
       req.user = {
-        id: 1
+        id: 1,
+        role
       }
       req.body = {
         name: ' updated name ',
@@ -1096,6 +1299,7 @@ describe('service manager controller:', () => {
       const args = res.render.mock.calls[0]
       expect(res.render).toHaveBeenCalled()
       expect(args[0]).toBe('service-manager/pupil-search')
+      expect(args[1].cancelPath).toBe('/service-manager/home')
     })
   })
 
@@ -1239,9 +1443,9 @@ describe('service manager controller:', () => {
       expect(args[0].message).toEqual(`${invalidUuid} is not a valid uuid`)
     })
 
-    test('it renders pupil data when found by uuid', async () => {
+    test.each([roles.serviceManager, roles.superUser])('it renders pupil administration controls for %s', async (role) => {
       const validUuid = '4dc3212a-92ca-46da-b4bc-2cb7881ec593'
-      const req = getReq(baseReq)
+      const req = getReq({ ...baseReq, user: { role } })
       req.params = {
         slug: validUuid
       }
@@ -1256,13 +1460,64 @@ describe('service manager controller:', () => {
         dfeNumber: 65794
       }
       jest.spyOn(ServiceManagerPupilService, 'getPupilDetailsByUrlSlug').mockResolvedValue(thePupilData)
+      const timeline = [{ action: 'Restart', occurredAt: moment() }]
+      jest.spyOn(PupilHistoryService, 'getTimeline').mockResolvedValue(timeline)
       const res = getRes()
       jest.spyOn(res, 'render')
       await controller.getPupilSummary(req, res, next)
       expect(res.render).toHaveBeenCalledWith('service-manager/pupil-summary', {
         breadcrumbs: undefined,
-        pupil: thePupilData
+        pupil: thePupilData,
+        historyView: expect.objectContaining({ timeline, totalCount: 1 }),
+        clearFiltersUrl: `/service-manager/pupil-summary/${validUuid}`,
+        isServiceManager: true
       })
+    })
+
+    test('it applies query filters to the summary history', async () => {
+      const req = getReq({
+        ...baseReq,
+        params: { slug: '4dc3212a-92ca-46da-b4bc-2cb7881ec593' },
+        query: { 'history-action': 'Pin generated' }
+      })
+      const timeline = [
+        { action: 'Restart', occurredAt: moment() },
+        { action: 'Pin generated', occurredAt: moment(), check: { isLiveCheck: true } }
+      ]
+      jest.spyOn(ServiceManagerPupilService, 'getPupilDetailsByUrlSlug').mockResolvedValue({})
+      jest.spyOn(PupilHistoryService, 'getTimeline').mockResolvedValue(timeline)
+      const res = getRes()
+
+      await controller.getPupilSummary(req, res, next)
+
+      expect(res.render).toHaveBeenCalledWith('service-manager/pupil-summary', expect.objectContaining({
+        historyView: expect.objectContaining({ timeline: [timeline[1]], totalCount: 2 })
+      }))
+    })
+
+    test.each([
+      [false, false, '/annul-pupil/', '/pupil/freeze/'],
+      [false, true, '/annul-pupil/', '/pupil/thaw/'],
+      [true, false, '/annul-pupil-undo/', undefined]
+    ])('renders matching pupil actions when annulled=%s and frozen=%s', (isAnnulled, isFrozen, annulPath, freezePath) => {
+      const template = fs.readFileSync(path.join(__dirname, '../../../views/service-manager/pupil-summary.ejs'), 'utf8')
+      const html = ejs.render(template, {
+        breadcrumbs: [],
+        pupil: { firstName: 'Test', lastName: 'Pupil', urlSlug: uuid.NIL, isAnnulled, isFrozen },
+        isServiceManager: true,
+        guidancePdf: '/guidance.pdf',
+        historyView: { timeline: [], filters: {}, error: { hasError: () => false }, actions: [], totalCount: 0 },
+        clearFiltersUrl: `/service-manager/pupil-summary/${uuid.NIL}`,
+        partial: () => ''
+      })
+      expect(html).toContain(`href="/service-manager${annulPath}${uuid.NIL}"`)
+      expect(html).toContain(`href="/service-manager/pupil/edit/${uuid.NIL}"`)
+      if (freezePath) {
+        expect(html).toContain(`href="/service-manager${freezePath}${uuid.NIL}"`)
+      } else {
+        expect(html).not.toContain('href="/service-manager/pupil/freeze/')
+        expect(html).not.toContain('href="/service-manager/pupil/thaw/')
+      }
     })
   })
 
@@ -1568,6 +1823,25 @@ describe('service manager controller:', () => {
     })
   })
 
+  describe.each([
+    ['getPupilAnnulment', 'service-manager/annul-pupil'],
+    ['getPupilAnnulmentUndo', 'service-manager/annul-pupil-undo']
+  ])('%s Cancel navigation', (handler, template) => {
+    test.each([roles.serviceManager, roles.superUser])('preserves the correct Cancel destination for %s including validation rerenders', async (role) => {
+      const slug = 'DAEB9D73-8B55-4B06-8AE2-6C0DBEE03BD0'
+      const req = getReq({ params: { slug }, user: { role } })
+      const res = getRes()
+      const error = new ValidationError()
+      error.addError('upn', 'UPN does not match pupil')
+      jest.spyOn(ServiceManagerPupilService, 'getPupilDetailsByUrlSlug').mockResolvedValue({ id: 1 })
+      await controller[handler](req, res, next, error)
+      expect(res.render).toHaveBeenCalledWith(template, expect.objectContaining({
+        error,
+        cancelPath: role === roles.superUser ? `/service-manager/pupil-summary/${slug.toLowerCase()}` : '/service-manager/home'
+      }))
+    })
+  })
+
   describe('getPupilFreeze', () => {
     let baseReq
     beforeEach(() => {
@@ -1581,13 +1855,14 @@ describe('service manager controller:', () => {
       jest.spyOn(ServiceManagerPupilService, 'getPupilDetailsByUrlSlug').mockResolvedValue({ id: 1 })
     })
 
-    test('it renders the confirmation page', async () => {
-      const req = getReq(baseReq)
+    test.each([roles.serviceManager, roles.superUser])('renders the freeze confirmation with the correct Cancel destination for %s', async (role) => {
+      const req = getReq({ ...baseReq, user: { role } })
       const res = getRes()
       await controller.getPupilFreeze(req, res, next)
       expect(res.render).toHaveBeenCalled()
       const args = res.render.mock.calls[0]
       expect(args[0]).toBe('service-manager/pupil/freeze')
+      expect(args[1].cancelPath).toBe(role === roles.superUser ? `/service-manager/pupil-summary/${baseReq.params.slug}` : '/service-manager/home')
     })
   })
 
@@ -1668,13 +1943,14 @@ describe('service manager controller:', () => {
       jest.spyOn(ServiceManagerPupilService, 'getPupilDetailsByUrlSlug').mockResolvedValue({ id: 1 })
     })
 
-    test('it renders the confirmation page', async () => {
-      const req = getReq(baseReq)
+    test.each([roles.serviceManager, roles.superUser])('renders the thaw confirmation with the correct Cancel destination for %s', async (role) => {
+      const req = getReq({ ...baseReq, user: { role } })
       const res = getRes()
       await controller.getPupilThaw(req, res, next)
       expect(res.render).toHaveBeenCalled()
       const args = res.render.mock.calls[0]
       expect(args[0]).toBe('service-manager/pupil/thaw')
+      expect(args[1].cancelPath).toBe(role === roles.superUser ? `/service-manager/pupil-summary/${baseReq.params.slug}` : '/service-manager/home')
     })
   })
 
@@ -1739,6 +2015,23 @@ describe('service manager controller:', () => {
       expect(controller.getPupilThaw).toHaveBeenCalled()
       const validationErrorArg = controller.getPupilThaw.mock.calls[0][3]
       expect(validationErrorArg.errors.upn).toBe('mock error')
+    })
+  })
+
+  describe('getEditPupilById', () => {
+    test.each([roles.serviceManager, roles.superUser])('allows %s to use the pupil edit page', async (role) => {
+      const pupil = { urlSlug: uuid.NIL, schoolId: 1 }
+      const req = getReq({ params: { slug: uuid.NIL }, user: { role } })
+      const res = getRes()
+      jest.spyOn(ServiceManagerPupilService, 'getPupilDetailsByUrlSlug').mockResolvedValue(pupil)
+      jest.spyOn(pupilService, 'fetchOnePupilBySlug').mockResolvedValue(pupil)
+      jest.spyOn(pupilAddService, 'formatPupilData').mockReturnValue(pupil)
+      await controller.getEditPupilById(req, res, next)
+      expect(res.render).toHaveBeenCalledWith('service-manager/pupil/edit', expect.objectContaining({
+        isServiceManager: true,
+        formData: pupil
+      }))
+      expect(next).not.toHaveBeenCalled()
     })
   })
 

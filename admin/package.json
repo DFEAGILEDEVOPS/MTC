@@ -31,13 +31,13 @@
     "watch:integration": "yarn jest --watch --coverage=no --config ./tests-integration/jest.integration.config.js"
   },
   "mtc": {
-    "assets-version": "2aeebf6a0a316a23277f90a14039a657"
+    "assets-version": "e0f3074804292c1f6d382a9e1430be07"
   },
   "engines": {
     "node": ">= 18"
   },
   "resolutions": {
-    "**/**/qs": "6.14.1",
+    "**/**/qs": "6.16.0",
     "**/**/lodash": "4.18.0",
     "**/**/marked": "4.3.0",
     "**/**/form-data": "4.0.4",
@@ -72,7 +72,7 @@
     "fflate": "^0.8.3",
     "font-awesome": "^4.7.0",
     "fs-extra": "^11.1.0",
-    "govuk-frontend": "^3.2.0",
+    "govuk-frontend": "6.6.0",
     "helmet": "^4.3.1",
     "ioredis": "5.4.1",
     "jsdom": "^18.0.1",

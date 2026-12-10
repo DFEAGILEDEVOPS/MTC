@@ -33,6 +33,50 @@ For framework architecture, pipeline flow, and onboarding context, see `test/doc
 - Access to target environments (dev, test, preprod)
 - For preprod admin runs: valid authenticated session captured into `auth.json`
 
+## Emergency off-switch journeys
+
+`emergency-off-switch.playwright.spec.ts` runs only against dev and test. It
+checks signed-in teachers, pupil sign-in and official-check submission, restored
+access after switching off, and access restrictions for non-Service Manager roles.
+The switch must be off at the start; each test attempts to restore it to off.
+Normal Playwright commands exclude these tests. The Dev and Test pipeline jobs
+run them as a separate phase after their other E2E tests succeed. Each phase
+uses one worker with no retries and creates three fresh disposable pupils in
+the teacher's school, one for each pupil journey. Their PINs, login events and
+submitted check persist after the run. Preprod does not run these tests.
+
+The pipeline ordering applies only within one run; it does not prevent another
+pipeline run or process from using the same environment at the same time.
+Coordinate a quiet window when no other tests or users need the environment,
+as enabling the switch can block them.
+
+The pupil journeys generate official credentials for a test-school pupil, and the
+mid-check journey submits an official check. Use a dedicated test school and
+disposable pupils; the generated PINs, login events and submitted check are not
+reverted by switch cleanup. Both manual and pipeline runs create three fresh
+pupils automatically, then generate their official PINs in the tests. The
+setup also opens the check window. The submission journey uses a pupil without
+question-reader or next-between-questions access arrangements, answers a question
+after activation, then allows the remaining timed questions to finish. Working
+check-submission and processing services are required. After
+submission it turns the emergency switch off and checks that the teacher's completed
+pupil count increases by one and the selected pupil is marked complete. Use an
+isolated test school to avoid concurrent submissions affecting the count. The role tests use the dev/test seeded accounts; set
+`ADMIN_USERNAME` / `ADMIN_PASSWORD` for the teacher and, if needed, the
+`SUPERUSER`, `TEST_DEVELOPER`, `HELPDESK`, `STA_ADMIN` and `TECH_SUPPORT`
+`_USERNAME` / `_PASSWORD` environment variables for the corresponding roles.
+
+For example:
+
+```bash
+cd test/pupil-hpa
+TEAMS_DISABLE_NOTIFICATIONS=true npm run test:emergency:dev
+```
+
+Use `npm run test:emergency:test` for test. The separate emergency configuration
+uses the existing pupil setup to open the check window and prepare pupils in
+the teacher's school before the tests run.
+
 ## One-time setup
 
 From repo root:
@@ -47,6 +91,46 @@ Notes:
 
 - `npm ci` installs dependencies in `test/pupil-hpa/package.json`
 - `npx playwright install --with-deps` installs required browser binaries
+
+## Local superuser HDF summary test
+
+The local HDF summary project prepares a signed submission, runs the read-only superuser HDF tests, then removes the submission and restores the Development Phase check window to an open state. It uses the seeded local `service-manager` and `teacher5` accounts and their school (DfE number `2011005`).
+
+Start the local admin app and set the superuser credentials and school before running:
+
+```bash
+cd test/pupil-hpa
+SUPERUSER_USERNAME='…' \
+SUPERUSER_PASSWORD='…' \
+SUPERUSER_HDF_SCHOOL_DFE_NUMBER='…' \
+npx playwright test superuser-hdf.playwright.spec.ts --project=local-admin-hdf
+```
+
+By default, the project targets `http://localhost:3001`, matching `local-admin`. Set `ADMIN_BASE_URL` if the local app uses another URL. The setup clears any existing HDF for the dedicated school before submitting a fresh one. Cleanup removes the generated HDF and leaves the check window open; use a dedicated local test database because this flow changes its check-window dates.
+
+The local HDF setup, teardown, and superuser HDF summary specs are excluded from `dev-admin` and `test-admin`, including their e2e pipeline runs. Run the superuser HDF summary tests through `local-admin-hdf`.
+
+## Local superuser organisation edit test
+
+The organisation edit test is skipped unless the selected school already has an establishment type. To enable it locally, manually prepare your local test database (do not add this setup to a seed or run it against a shared environment):
+
+```bash
+UPDATE [mtc].[mtc_admin].[school]
+SET typeOfEstablishmentLookup_id = 1,
+    lastModifiedBy_userId = 10012
+WHERE id = 4;
+```
+
+Then run the organisation spec from `test/pupil-hpa` using the DfE number of the prepared school:
+
+```bash
+SUPERUSER_USERNAME='…' \
+SUPERUSER_PASSWORD='…' \
+SUPERUSER_SCHOOL_DFE_NUMBER='…' \
+npx playwright test superuser-organisations.playwright.spec.ts --project=local-admin
+```
+
+The SQL is a manual local-database change, not a deployable seed.
 
 ## Preprod authentication setup
 
@@ -76,7 +160,13 @@ Each job:
 - restores root-level `auth.json` from Azure secret variable `AUTH_JSON_CONTENT`
 - runs Playwright with blob + JUnit + line reporters in CI (`PW_E2E_ARGS='--reporter=blob,junit,line'`)
 - writes JUnit XML into `test/pupil-hpa/test-results`
-- publishes JUnit results (`PublishTestResults@2`) and uploads `test-results` plus `playwright-report` artifacts
+- publishes JUnit results (`PublishTestResults@2`) and uploads `test-results` plus `playwright-report` artifacts after all its test phases
+
+The Dev and Test jobs then prepare three emergency-test pupils and run their
+emergency suite sequentially after the normal E2E phase. If the normal phase or
+pupil setup fails, the emergency suite is not run. Its JUnit results and merged
+HTML report are published alongside the normal results. Concurrent pipeline runs
+are not locked; schedule them so they do not overlap in the same environment.
 
 ### Why this matters
 
@@ -230,16 +320,19 @@ The Playwright config currently defines 13 projects:
 | `dev-preflight` | — | `ensure-environment-preflight.setup.playwright.ts` |
 | `dev-setup` | `dev-preflight` | `ensure-pupil.setup.playwright.ts` |
 | `dev-accessibility-setup` | `dev-preflight` | `ensure-accessibility-pupil.setup.playwright.ts` |
-| `dev-admin` | `dev-preflight` | admin-focused specs (excludes check-flow + accessibility check specs) |
+| `dev-admin` | `dev-preflight` | admin-focused specs (excludes check-flow, accessibility check and emergency switch specs) |
 | `dev-check` | `dev-setup` | `mtc-signin-and-check`, `mtc-signin-and-try-it-out` |
 | `dev-accessibility` | `dev-accessibility-setup` | `mtc-accessibility-check` |
 | `test-preflight` | — | `ensure-environment-preflight.setup.playwright.ts` |
 | `test-setup` | `test-preflight` | `ensure-pupil.setup.playwright.ts` |
 | `test-accessibility-setup` | `test-preflight` | `ensure-accessibility-pupil.setup.playwright.ts` |
-| `test-admin` | `test-preflight` | admin-focused specs (excludes check-flow + accessibility check specs) |
+| `test-admin` | `test-preflight` | admin-focused specs (excludes check-flow, accessibility check and emergency switch specs) |
 | `test-check` | `test-setup` | `mtc-signin-and-check`, `mtc-signin-and-try-it-out` |
 | `test-accessibility` | `test-accessibility-setup` | `mtc-accessibility-check` |
 | `preprod-check` | none | `mtc-signin-and-check`, `mtc-signin-and-try-it-out` using `auth.json` storage state |
+
+The separate `playwright.emergency.config.ts` defines `dev-emergency` and
+`test-emergency` projects and their pupil setup dependencies.
 
 ### Why preflight and setup exist
 
