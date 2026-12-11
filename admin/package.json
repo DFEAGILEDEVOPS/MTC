@@ -31,13 +31,13 @@
     "watch:integration": "yarn jest --watch --coverage=no --config ./tests-integration/jest.integration.config.js"
   },
   "mtc": {
-    "assets-version": "7d46be517be71641f1d8eda9e926b3a8"
+    "assets-version": "d262c114a902fda4909ca1ff35357b8d"
   },
   "engines": {
     "node": ">= 18"
   },
   "resolutions": {
-    "**/**/qs": "6.14.1",
+    "**/**/qs": "6.16.0",
     "**/**/lodash": "4.18.0",
     "**/**/marked": "4.3.0",
     "**/**/form-data": "4.0.4",
