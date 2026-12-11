@@ -10,6 +10,9 @@ const headteacherDeclarationService = require('../services/headteacher-declarati
 const resultPageAvailabilityService = require('../services/results-page-availability.service')
 const resultPresenter = require('../helpers/result-presenter')
 const resultService = require('../services/result.service')
+const roles = require('../lib/consts/roles')
+const schoolService = require('../services/school.service')
+const logger = require('../services/log.service').getLogger()
 const checkWindowPhaseConsts = require('../lib/consts/check-window-phase')
 
 const controller = {}
@@ -73,6 +76,17 @@ controller.getViewResultsPage = async function getViewResultsPage (req, res, nex
       breadcrumbs: req.breadcrumbs()
     })
   }
+
+  // Only a teacher viewing counts; helpdesk impersonating a school keeps their own role
+  if (req.user.role === roles.teacher) {
+    try {
+      await schoolService.setResultsViewed(req.user.schoolId)
+    } catch (error) {
+      // Failing to record the flag should not stop the teacher seeing their results
+      logger.error('Failed to set resultsViewed flag', error)
+    }
+  }
+
   const generatedAt = resultPresenter.formatGeneratedAtValue(rawResultData.generatedAt)
   // @ts-ignore - defined in server.js
   const checkWindowPhaseIsReadOnly = global.checkWindowPhase === checkWindowPhaseConsts.readOnlyAdmin
@@ -96,6 +110,15 @@ controller.getCtfDownload = async function getCtfDownload (req, res, next) {
     const xml = await ctfService.getSchoolResultDataAsXmlString(req.user.schoolId, req.user.timezone)
     const dfeNumber = req.user.School
     if (!req.query.inline) {
+      // Only a teacher downloading counts; helpdesk impersonating a school keeps their own role
+      if (req.user.role === roles.teacher) {
+        try {
+          await schoolService.setCtfDownloaded(req.user.schoolId)
+        } catch (error) {
+          // Failing to record the flag should not stop the teacher downloading their results
+          logger.error('Failed to set ctfDownloaded flag', error)
+        }
+      }
       res.attachment(`${dfeNumber}_MTC_${dfeNumber}_001.xml`)
     }
     res.header('Content-type', 'text/xml')
