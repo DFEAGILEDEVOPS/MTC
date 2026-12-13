@@ -20,8 +20,8 @@ test.describe('Superuser homepage and impersonation', () => {
       await expect(link).toBeVisible();
       await expect(link).toHaveAttribute('href', href);
     }
-    await expect(page.getByText('Add or delete a global service message for the school homepage', { exact: true })).toBeVisible();
-    await expect(page.getByText('Administer Pupils', { exact: true })).toBeVisible();
+    await expect(page.getByText('Add or delete a global service message for pages on the service.', { exact: true })).toBeVisible();
+    await expect(page.getByText('Search pupils by UPN. This function includes the ability to freeze and annul pupils as a result of maladministration, edit pupil details, and move pupils between schools.', { exact: true })).toBeVisible();
 
     await page.getByRole('link', { name: 'Impersonate a school', exact: true }).click();
     await expect(page).toHaveURL(/\/helpdesk\/school-impersonation$/);
