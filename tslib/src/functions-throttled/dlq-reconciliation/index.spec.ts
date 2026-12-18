@@ -129,4 +129,11 @@ describe('DLQ reconciliation HTTP reporting', () => {
     expect(response.status).toBe(503)
     expect(response.body).toContain('20261019120000')
   })
+
+  test.each([207, 229])('reports a schema or permission problem (SQL error %i) as 503', async (number) => {
+    data.getRun.mockRejectedValue({ number })
+    const response = await dlqReconciliationHttp(request(null, 'GET', '?runId=5ff29c0b-1dc6-4c9d-8e22-1f1b6a0b6f3e'), context)
+    expect(response.status).toBe(503)
+    expect(response.body).toContain('20261020150000')
+  })
 })

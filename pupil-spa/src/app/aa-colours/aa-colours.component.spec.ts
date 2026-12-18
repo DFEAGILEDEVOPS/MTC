@@ -66,6 +66,15 @@ describe('AAColoursComponent', () => {
     expect(mockRouter.navigate).toHaveBeenCalledWith(['access-settings'])
   }))
 
+  it('should redirect to the number pad page on click if the inverted on-screen number pad is enabled', fakeAsync(() => {
+    spyOn(mockRouteService, 'getPreviousUrl').and.returnValue('/font-choice')
+    spyOn(TestBed.inject(QuestionService), 'getConfig').and.returnValue({ invertedNumpad: true } as any)
+    component.onClick()
+    fixture.detectChanges()
+    tick()
+    expect(mockRouter.navigate).toHaveBeenCalledWith(['numpad-confirmation'])
+  }))
+
   it('should redirect to the sign-in-success page on click if the user has not navigated from access-settings', fakeAsync(() => {
     spyOn(mockRouteService, 'getPreviousUrl').and.returnValue('/something-else')
     component.onClick()

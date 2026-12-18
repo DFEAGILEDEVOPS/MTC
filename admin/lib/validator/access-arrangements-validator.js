@@ -2,6 +2,7 @@
 const ValidationError = require('../validation-error')
 const toBool = require('to-bool')
 const accessArrangementsErrorMessages = require('../errors/access-arrangements')
+const accessArrangementsDataService = require('../../services/data-access/access-arrangements.data.service')
 
 /**
  * Validates access arrangements data for submission
@@ -21,6 +22,11 @@ module.exports.validate = (accessArrangementsData) => {
   }
   if ((!accessArrangementsCodes || accessArrangementsCodes.length === 0) && !toBool(isEditView)) {
     validationError.addError('accessArrangementsList', accessArrangementsErrorMessages.missingAccessArrangements)
+  }
+  const { INVERTED_NUMPAD, NUMPAD_REMOVAL } = accessArrangementsDataService.CODES
+  if (Array.isArray(accessArrangementsCodes) &&
+    accessArrangementsCodes.includes(INVERTED_NUMPAD) && accessArrangementsCodes.includes(NUMPAD_REMOVAL)) {
+    validationError.addError('accessArrangementsList', accessArrangementsErrorMessages.invertedNumpadWithNumpadRemoval)
   }
   return validationError
 }

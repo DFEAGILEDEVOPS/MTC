@@ -75,6 +75,7 @@ export interface CheckConfig {
   colourContrast: boolean
   fontSize: boolean
   inputAssistance: boolean
+  invertedNumpad?: boolean
   loadingTime: number
   nextBetweenQuestions: boolean
   numpadRemoval: boolean

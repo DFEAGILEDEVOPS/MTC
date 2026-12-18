@@ -18,6 +18,7 @@ const configService = {
       fontSize: false,
       fontSizeCode: undefined,
       inputAssistance: false,
+      invertedNumpad: false,
       loadingTime: undefined,
       nextBetweenQuestions: false,
       numpadRemoval: false,
@@ -59,6 +60,7 @@ const configService = {
   * @property {any} colourContrastCode
   * @property {boolean} fontSize
   * @property {boolean} inputAssistance
+  * @property {boolean} invertedNumpad
   * @property {number} loadingTime
   * @property {boolean} nextBetweenQuestions
   * @property {boolean} numpadRemoval
@@ -94,6 +96,9 @@ const configService = {
           break
         case accessArrangementsDataService.CODES.INPUT_ASSISTANCE:
           config.inputAssistance = true
+          break
+        case accessArrangementsDataService.CODES.INVERTED_NUMPAD:
+          config.invertedNumpad = true
           break
         case accessArrangementsDataService.CODES.NEXT_BETWEEN_QUESTIONS:
           config.nextBetweenQuestions = true

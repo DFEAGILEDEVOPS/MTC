@@ -122,6 +122,14 @@ describe('LoginSuccessComponent', () => {
       });
     });
 
+    it('should skip the AA settings page when invertedNumpad is the only arrangement, as it has its own choice page', async () => {
+      spyOnProperty(component.config, 'invertedNumpad').and.returnValue(true);
+      component.onClick();
+      await fixture.whenStable();
+      expect(mockRouter.navigate).toHaveBeenCalledWith(['check-start']);
+      expect(mockRouter.navigate).not.toHaveBeenCalledWith(['access-settings']);
+    });
+
     it('should redirect to the AA settings page when questionReader is enabled', async () => {
       spyOnProperty(component.config, 'questionReader').and.returnValue(true);
       component.onClick();

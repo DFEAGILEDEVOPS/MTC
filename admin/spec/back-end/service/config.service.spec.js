@@ -35,6 +35,7 @@ describe('config service', () => {
       expect(config.loadingTime).toBe(1)
       expect(config.nextBetweenQuestions).toBeFalsy()
       expect(config.numpadRemoval).toBeFalsy()
+      expect(config.invertedNumpad).toBeFalsy()
       expect(config.questionReader).toBeFalsy()
       expect(config.questionTime).toBe(2)
     })
@@ -184,6 +185,24 @@ describe('config service', () => {
       const c = await configService.getBatchConfig([5], 18601)
       const config = c[pupilId]
       expect(config.numpadRemoval).toBe(true)
+    })
+
+    test('sets the inverted numpad flag correctly', async () => {
+      const pupilId = 5
+      jest.spyOn(configDataService, 'getBatchConfig').mockResolvedValue(
+        [{
+          pupilId,
+          schoolId: 18601,
+          loadingTime: 1,
+          questionTime: 2,
+          checkTime: 32,
+          accessArrangementCodes: 'INV',
+          fontSizeCode: null,
+          colourContrastCode: null
+        }])
+      const c = await configService.getBatchConfig([5], 18601)
+      expect(c[pupilId].invertedNumpad).toBe(true)
+      expect(c[pupilId].numpadRemoval).toBe(false)
     })
 
     test('logs any unknown access arrangement code', async () => {

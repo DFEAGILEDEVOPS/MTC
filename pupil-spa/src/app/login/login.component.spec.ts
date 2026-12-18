@@ -241,6 +241,13 @@ describe('LoginComponent', () => {
       expect(mockPupilPrefsService.loadPupilPrefs).toHaveBeenCalled()
     }))
 
+    it('should redirect to the number pad page when invertedNumpad is enabled', fakeAsync(() => {
+      spyOn(mockQuestionService, 'getConfig').and.returnValue({ invertedNumpad: true })
+      component.onSubmit('goodPin', 'goodPin')
+      tick(2)
+      expect(mockRouter.navigate).toHaveBeenCalledWith(['numpad-confirmation'])
+    }))
+
     it('should call the QrCodeService to store in-memory transactions to local storage', async () => {
       spyOn(qrCodeUsageService, 'postLoginHook').and.callThrough()
       // Reasons for storing them: 1) to pass them as auditEvents to the DB and

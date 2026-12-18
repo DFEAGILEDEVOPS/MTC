@@ -1,0 +1,37 @@
+<app-page-modifications>
+  <app-header class="full-width"></app-header>
+  <main id="content" class="js-content" role="main">
+    <div class="govuk-grid-row">
+      <div class="govuk-grid-column-full">
+        <h1 class="govuk-heading-xl aa-title-size" tabindex="0">Inverted on-screen number pad</h1>
+        <p class="aa-lead-size" tabindex="0">
+          Your teacher has changed the order of the numbers on your number pad.
+          It will look like this during your check.
+        </p>
+        <div class="govuk-grid-row">
+          <div class="column-float" aria-hidden="true">
+            <div class="preview-box aa-contrast-border">
+              <div class="badge aa-copy-size aa-contrast-invert">Number pad example</div>
+              <div class="preview-content">
+                <table id="numpad-preview">
+                  <tr *ngFor="let row of previewRows">
+                    <td *ngFor="let digit of row"><button class="numpad-button-preview-{{accessArrangements?.fontSize}} aa-contrast-invert" type="button" tabindex="-1"><span>{{digit}}</span></button></td>
+                  </tr>
+                  <tr>
+                    <td></td>
+                    <td><button class="numpad-button-preview-{{accessArrangements?.fontSize}} aa-contrast-invert" type="button" tabindex="-1"><span>0</span></button></td>
+                    <td></td>
+                  </tr>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="aa-copy-size" tabindex="0">
+          If you don’t need this setting, please tell your teacher and <a routerLink="/sign-out">sign out</a>.
+        </p>
+        <button class="govuk-button aa-button-size aa-contrast-button" (click)="onClick()" id="next">Next</button>
+      </div>
+    </div>
+  </main>
+</app-page-modifications>

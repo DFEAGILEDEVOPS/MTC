@@ -190,7 +190,8 @@ export class ReportLine {
       inputAssistance: 4,
       fontSize: 5,
       nextBetweenQuestions: 6,
-      numpadRemoval: 7
+      numpadRemoval: 7,
+      invertedNumpad: 8
     }
 
     Object.keys(map).forEach(k => {

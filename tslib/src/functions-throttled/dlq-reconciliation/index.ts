@@ -67,7 +67,11 @@ export async function dlqReconciliationHttp (request: HttpRequest, context: Invo
     return { status: 200, jsonBody: { runId, queueName } }
   } catch (error) {
     const code = (error as { number?: number }).number
-    if (code === 208) return { status: 503, body: 'DLQ reconciliation requires the database audit migrations. Apply migrations 20261019120000 and 20261019120001 before running it.' }
+    // 207 = invalid column, 208 = invalid object, 229/262 = permission denied
+    if (code === 207 || code === 208 || code === 229 || code === 262) {
+      context.error(`${functionName}: database audit schema or permissions problem (SQL error ${code})`, error)
+      return { status: 503, body: 'DLQ reconciliation requires the database audit migrations. Apply migrations 20261019120000, 20261019120001 and 20261020150000 before running it.' }
+    }
     if (code === 2601 || code === 2627) return { status: 409, body: 'Another reconciliation run is already active for this queue' }
     context.error(`${functionName}: reconciliation failed`, error)
     return { status: 500, body: 'DLQ reconciliation failed. Check the function logs before retrying.' }

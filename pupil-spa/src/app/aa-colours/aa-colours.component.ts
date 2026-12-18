@@ -58,6 +58,8 @@ export class AAColoursComponent implements OnInit, AfterViewInit, OnDestroy {
 
     if (this.routeService.getPreviousUrl() === '/access-settings') {
       this.router.navigate(['access-settings'])
+    } else if (this.questionService.getConfig().invertedNumpad) {
+      this.router.navigate(['numpad-confirmation'])
     } else {
       this.router.navigate(['sign-in-success'])
     }

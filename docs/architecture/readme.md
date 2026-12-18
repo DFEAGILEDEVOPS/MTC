@@ -1,6 +1,7 @@
 # MTC Architecture
 
 ## Table of Contents
+- [Access Arrangements: Inverted on-screen number pad](./access-arrangements/inverted-number-pad/readme.md)
 - [Check Submission](./check-submission/readme.md)
 - [Messaging](./messaging/readme.md)
 - [PS-Report](./ps-report/readme.md)

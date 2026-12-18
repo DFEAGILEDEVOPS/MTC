@@ -45,6 +45,7 @@ export class WarmupQuestionService extends QuestionService {
     config.questionReader = configData['questionReader'] && this.speechService.isSupported();
     config.audibleSounds = configData[ 'audibleSounds' ];
     config.numpadRemoval = configData[ 'numpadRemoval' ];
+    config.invertedNumpad = configData[ 'invertedNumpad' ];
     config.fontSize = configData[ 'fontSize' ];
     config.colourContrast = configData[ 'colourContrast' ];
     config.practice = configData[ 'practice' ];

@@ -13,6 +13,14 @@ describe('Access arrangements validator', function () {
       const validationError = accessArrangementsValidator.validate(requestData)
       expect(validationError.hasError()).toBeFalsy()
     })
+    test('rejects the inverted on-screen number pad combined with removing the number pad', () => {
+      const requestData = {
+        pupilUrlSlug: 'pupilUrlSlug',
+        accessArrangements: ['INV', 'RON']
+      }
+      const validationError = accessArrangementsValidator.validate(requestData)
+      expect(validationError.isError('accessArrangementsList')).toBeTruthy()
+    })
     test('requires a pupil UrlSlug', () => {
       const requestData = {
         accessArrangements: ['ATA'],

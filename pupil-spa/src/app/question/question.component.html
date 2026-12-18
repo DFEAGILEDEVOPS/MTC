@@ -12,6 +12,7 @@
                 <div class="answer-container"><span class="answer aa-question-size aa-contrast-border" id="js-answer" [innerText]="answer"></span>
                     <div class="numpad-container" *ngIf="!config.numpadRemoval">
                         <table class="numpad" id="js-numpad">
+                            <ng-container *ngIf="!config.invertedNumpad">
                             <tr>
                                 <td class="key js-key"><button type="button" class="numpad-button aa-contrast-invert" id="kb1" #kb1 data-value="1"><span>1</span></button></td>
                                 <td class="key js-key"><button type="button" class="numpad-button aa-contrast-invert" id="kb2" #kb2 data-value="2"><span>2</span></button></td>
@@ -27,6 +28,24 @@
                                 <td class="key js-key"><button type="button" class="numpad-button aa-contrast-invert" id="kb8" #kb8 data-value="8"><span>8</span></button></td>
                                 <td class="key js-key"><button type="button" class="numpad-button aa-contrast-invert" id="kb9" #kb9 data-value="9"><span>9</span></button></td>
                             </tr>
+                            </ng-container>
+                            <ng-container *ngIf="config.invertedNumpad">
+                            <tr>
+                                <td class="key js-key"><button type="button" class="numpad-button aa-contrast-invert" id="kb7" #kb7 data-value="7"><span>7</span></button></td>
+                                <td class="key js-key"><button type="button" class="numpad-button aa-contrast-invert" id="kb8" #kb8 data-value="8"><span>8</span></button></td>
+                                <td class="key js-key"><button type="button" class="numpad-button aa-contrast-invert" id="kb9" #kb9 data-value="9"><span>9</span></button></td>
+                            </tr>
+                            <tr>
+                                <td class="key js-key"><button type="button" class="numpad-button aa-contrast-invert" id="kb4" #kb4 data-value="4"><span>4</span></button></td>
+                                <td class="key js-key"><button type="button" class="numpad-button aa-contrast-invert" id="kb5" #kb5 data-value="5"><span>5</span></button></td>
+                                <td class="key js-key"><button type="button" class="numpad-button aa-contrast-invert" id="kb6" #kb6 data-value="6"><span>6</span></button></td>
+                            </tr>
+                            <tr>
+                                <td class="key js-key"><button type="button" class="numpad-button aa-contrast-invert" id="kb1" #kb1 data-value="1"><span>1</span></button></td>
+                                <td class="key js-key"><button type="button" class="numpad-button aa-contrast-invert" id="kb2" #kb2 data-value="2"><span>2</span></button></td>
+                                <td class="key js-key"><button type="button" class="numpad-button aa-contrast-invert" id="kb3" #kb3 data-value="3"><span>3</span></button></td>
+                            </tr>
+                            </ng-container>
                             <tr>
                                 <td class="key js-key">
                                     <button type="button" id="kb-backspace" class="numpad-enter-button aa-contrast-invert" #kbBackspace data-value="Backspace"><span>&#9003;</span></button>

@@ -11,6 +11,19 @@ if (!window.MTCAdmin) {
 (function () {
   window.MTCAdmin.accessArrangements = function () {
     const accessArrangementsList = ('#accessArrangementsList')
+    // The inverted on-screen number pad cannot be combined with removing the number pad,
+    // so 'Remove on-screen number pad' is greyed out while the inverted on-screen number pad is selected
+    function syncNumpadArrangements () {
+      const $removeNumpad = $('input[value=RON]')
+      const invertedSelected = $('input[value=INV]').is(':checked')
+      if (invertedSelected) {
+        $removeNumpad.prop('checked', false)
+      }
+      $removeNumpad.prop('disabled', invertedSelected)
+      $removeNumpad.closest('li').toggleClass('checkbox-list__item--disabled', invertedSelected)
+    }
+    syncNumpadArrangements()
+    $(accessArrangementsList).find('input[value=INV]').on('change', syncNumpadArrangements)
     // Reveal hidden content if the checkbox or radio button appears selected on page load
     if ($('input[value=ITA]').is(':checked')) {
       $($('input[value=ITA]').closest('li')).find('.hide-checkbox-content').addClass('show-checkbox-content')

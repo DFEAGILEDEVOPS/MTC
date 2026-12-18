@@ -115,6 +115,8 @@ export class LoginComponent implements OnInit, AfterViewInit {
             this.router.navigate(['font-choice'])
           } else if (config.colourContrast) {
             this.router.navigate(['colour-choice'])
+          } else if (config.invertedNumpad) {
+            this.router.navigate(['numpad-confirmation'])
           } else {
             this.router.navigate(['sign-in-success'])
           }

@@ -577,7 +577,7 @@ const controller = {
           totalPages: 1,
           runs: [],
           active: true,
-          errorMessage: 'Database audit tables are missing. Apply reconciliation migrations 20261019120000 and 20261019120001 before running preview or cleanup.'
+          errorMessage: 'Database audit tables, columns or permissions are missing. Apply reconciliation migrations 20261019120000, 20261019120001 and 20261020150000 before running preview or cleanup.'
         })
       }
       return next(error)

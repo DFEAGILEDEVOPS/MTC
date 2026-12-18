@@ -20,6 +20,10 @@ function initAAElements () {
       code: 'ITA'
     },
     {
+      title: 'Inverted on-screen number pad',
+      code: 'INV'
+    },
+    {
       title: '\'Next\' button between questions',
       code: 'NBQ'
     },
@@ -110,6 +114,38 @@ describe('pupil-access-arrangements-selection', function () {
       const el = $('#save-access-arrangement')
       $(el).trigger('click')
       expect($('#js-modal-box')[0].classList[1]).toBe('show')
+    })
+  })
+
+  describe('inverted on-screen number pad', function () {
+    beforeEach(function () {
+      $('body').empty()
+      initAAElements()
+      window.MTCAdmin.accessArrangements()
+    })
+
+    it('greys out remove on-screen number pad while the inverted on-screen number pad is selected', function () {
+      $('input[value=INV]').prop('checked', true).trigger('change')
+      expect($('input[value=RON]').prop('disabled')).toBe(true)
+      expect($('input[value=RON]').closest('li').hasClass('checkbox-list__item--disabled')).toBe(true)
+
+      $('input[value=INV]').prop('checked', false).trigger('change')
+      expect($('input[value=RON]').prop('disabled')).toBe(false)
+      expect($('input[value=RON]').closest('li').hasClass('checkbox-list__item--disabled')).toBe(false)
+    })
+
+    it('unticks remove on-screen number pad when the inverted on-screen number pad is selected', function () {
+      $('input[value=RON]').prop('checked', true)
+      $('input[value=INV]').prop('checked', true).trigger('change')
+      expect($('input[value=RON]').prop('checked')).toBe(false)
+    })
+
+    it('greys out remove on-screen number pad on page load if the inverted on-screen number pad is already selected', function () {
+      $('body').empty()
+      initAAElements()
+      $('input[value=INV]').prop('checked', true)
+      window.MTCAdmin.accessArrangements()
+      expect($('input[value=RON]').prop('disabled')).toBe(true)
     })
   })
 

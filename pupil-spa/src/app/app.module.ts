@@ -55,6 +55,7 @@ import { WindowRefService } from './services/window-ref/window-ref.service';
 // Components
 import { AAColoursComponent } from './aa-colours/aa-colours.component';
 import { AAFontsComponent } from './aa-fonts/aa-fonts.component';
+import { AANumpadComponent } from './aa-numpad/aa-numpad.component';
 import { AASettingsComponent } from './aa-settings/aa-settings.component';
 import { IdleModalComponent } from './modal/idle.modal.component';
 import { LoginFailureComponent } from './login-failure/login-failure.component';
@@ -96,6 +97,7 @@ const appRoutes: Routes = [
   {path: 'feedback', component: FeedbackComponent, canActivate: [LoggedInGuard]},
   {path: 'feedback-thanks', component: FeedbackThanksComponent, canActivate: [LoggedInGuard]},
   {path: 'font-choice', component: AAFontsComponent },
+  {path: 'numpad-confirmation', component: AANumpadComponent },
   {path: 'local-storage-error', component: ErrorLocalStorageComponent}, // no need for login here
   {path: 'out-of-time', component: OutOfTimeComponent },
   {path: 'qr', component: QrCodeArrivalComponent },
@@ -113,6 +115,7 @@ const appRoutes: Routes = [
 @NgModule({ declarations: [
         AAColoursComponent,
         AAFontsComponent,
+        AANumpadComponent,
         AASettingsComponent,
         AccessibilityStatementComponent,
         AppComponent,

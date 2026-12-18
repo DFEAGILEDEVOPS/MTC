@@ -6,6 +6,7 @@ export class Config {
   private _audibleSounds: boolean;
   private _inputAssistance: boolean;
   private _numpadRemoval: boolean;
+  private _invertedNumpad: boolean;
   private _fontSize: boolean;
   private _colourContrast: boolean;
   private _practice: boolean;
@@ -65,6 +66,14 @@ export class Config {
 
   set numpadRemoval(value: boolean) {
     this._numpadRemoval = value;
+  }
+
+  get invertedNumpad(): boolean {
+    return this._invertedNumpad;
+  }
+
+  set invertedNumpad(value: boolean) {
+    this._invertedNumpad = value;
   }
 
   get fontSize(): boolean {

@@ -59,6 +59,7 @@ export class PreparedCheckMergeService implements IPreparedCheckMergeService {
     const baseConfig = {
       audibleSounds: false,
       inputAssistance: false,
+      invertedNumpad: false,
       numpadRemoval: false,
       fontSize: false,
       colourContrast: false,
@@ -82,6 +83,7 @@ export class PreparedCheckMergeService implements IPreparedCheckMergeService {
       if (code === AccessArrangementCodes.AUDIBLE_SOUNDS) baseConfig.audibleSounds = true
       if (code === AccessArrangementCodes.INPUT_ASSISTANCE) baseConfig.inputAssistance = true
       if (code === AccessArrangementCodes.NUMPAD_REMOVAL) baseConfig.numpadRemoval = true
+      if (code === AccessArrangementCodes.INVERTED_NUMPAD) baseConfig.invertedNumpad = true
       if (code === AccessArrangementCodes.FONT_SIZE) {
         baseConfig.fontSize = true
       }
@@ -106,6 +108,7 @@ export enum AccessArrangementCodes {
   COLOUR_CONTRAST = 'CCT',
   FONT_SIZE = 'FTS',
   INPUT_ASSISTANCE = 'ITA',
+  INVERTED_NUMPAD = 'INV',
   NEXT_BETWEEN_QUESTIONS = 'NBQ',
   QUESTION_READER = 'QNR',
   NUMPAD_REMOVAL = 'RON'
@@ -165,6 +168,7 @@ export interface ICheckConfig {
   fontSize: boolean
   fontSizeCode?: string
   inputAssistance: boolean
+  invertedNumpad?: boolean
   loadingTime: number
   nextBetweenQuestions: boolean
   numpadRemoval: boolean

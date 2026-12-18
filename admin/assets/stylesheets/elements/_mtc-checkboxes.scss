@@ -188,4 +188,7 @@ ul.checkbox-list {
       top: -10px;
     }
   }
+  li.checkbox-list__item--disabled .govuk-label {
+    opacity: .5;
+  }
 }

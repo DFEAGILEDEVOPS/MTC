@@ -78,6 +78,26 @@ describe('QuestionComponent', () => {
     expect(component).toBeTruthy()
   })
 
+  describe('number pad layout', () => {
+    it('shows keys 1-9 in the standard order by default', () => {
+      const buttons: HTMLElement[] = Array.from(fixture.nativeElement.querySelectorAll('#js-numpad button.numpad-button'))
+      expect(buttons.map(b => b.dataset.value)).toEqual(['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'])
+    })
+
+    it('shows keys in inverted order when invertedNumpad is set, with values matching labels', () => {
+      const questionService = TestBed.inject(QuestionService)
+      const config = questionService.getConfig()
+      config.invertedNumpad = true
+      spyOn(questionService, 'getConfig').and.returnValue(config)
+      const invertedFixture = TestBed.createComponent(QuestionComponent)
+      invertedFixture.componentInstance.soundComponent = new SoundComponentMock()
+      invertedFixture.detectChanges()
+      const buttons: HTMLElement[] = Array.from(invertedFixture.nativeElement.querySelectorAll('#js-numpad button.numpad-button'))
+      expect(buttons.map(b => b.dataset.value)).toEqual(['7', '8', '9', '4', '5', '6', '1', '2', '3', '0'])
+      expect(buttons.map(b => b.textContent.trim())).toEqual(buttons.map(b => b.dataset.value))
+    })
+  })
+
   describe('an audit entry', () => {
     it('is added on question rendered', () => {
       component.sequenceNumber = 1

@@ -82,6 +82,7 @@ export class QuestionService {
     config.audibleSounds = configData[ 'audibleSounds' ];
     config.inputAssistance = configData[ 'inputAssistance' ];
     config.numpadRemoval = configData[ 'numpadRemoval' ];
+    config.invertedNumpad = configData[ 'invertedNumpad' ];
     config.fontSize = configData[ 'fontSize' ];
     config.colourContrast = configData[ 'colourContrast' ];
     config.practice = configData[ 'practice' ];

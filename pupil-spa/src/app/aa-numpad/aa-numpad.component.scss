@@ -1,0 +1,44 @@
+p {
+  margin: 30px 0;
+}
+
+.govuk-grid-column-full > p {
+  margin-top: 15px;
+}
+
+.preview-box {
+  border: 1px solid #6f777b;
+  float: left;
+  min-width: 500px;
+  position: relative;
+  margin: 0 auto;
+
+  @media (max-width: 750px) {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  > .badge {
+    color: #fff;
+    background-color: #6f777b;
+    display: inline-block;
+    text-transform: uppercase;
+    padding: 5px 10px;
+    width: auto;
+  }
+
+  > .preview-content {
+    padding: 10px;
+
+    table {
+      border-spacing: 10px;
+      margin: auto;
+    }
+
+    > table button {
+      background-color: #6f777b;
+      border: none;
+      color: #fff;
+    }
+  }
+}

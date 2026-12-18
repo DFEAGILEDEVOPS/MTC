@@ -67,4 +67,16 @@ describe('prepared-check-merge.service', () => {
     expect(config.colourContrast).toBe(true)
     expect(config.colourContrastCode).toBe('BOW')
   })
+
+  test('sets invertedNumpad when the INV access arrangement is present, and clears it otherwise', async () => {
+    jest.spyOn(dataServiceMock, 'getAccessArrangementsCodesByIds').mockImplementation(async () => {
+      return ['INV']
+    })
+    const config = await sut.merge({ ...checkConfig, invertedNumpad: false }, pupilAccessArrangements)
+    expect(config.invertedNumpad).toBe(true)
+    expect(config.numpadRemoval).toBe(false)
+
+    const cleared = await sut.merge({ ...checkConfig, invertedNumpad: true }, [])
+    expect(cleared.invertedNumpad).toBe(false)
+  })
 })

@@ -82,6 +82,14 @@ describe('AAFontsComponent', () => {
     expect(mockRouter.navigate).toHaveBeenCalledWith(['sign-in-success'])
   }))
 
+  it('should redirect to the number pad page when only the inverted on-screen number pad is enabled', fakeAsync(() => {
+    spyOn(mockQuestionService, 'getConfig').and.returnValue({ colourContrast: false, invertedNumpad: true })
+    component.onClick()
+    fixture.detectChanges()
+    tick()
+    expect(mockRouter.navigate).toHaveBeenCalledWith(['numpad-confirmation'])
+  }))
+
   it('should store pupil prefs when navigating away', async () => {
     component.onClick()
     expect(mockPupilPrefsService.storePupilPrefs).toHaveBeenCalledTimes(1)

@@ -53,8 +53,11 @@ export class AAFontsComponent implements AfterViewInit, OnDestroy {
     if (this.routeService.getPreviousUrl() === '/access-settings') {
       this.router.navigate(['access-settings']);
     } else {
-      if (this.questionService.getConfig().colourContrast) {
+      const config = this.questionService.getConfig();
+      if (config.colourContrast) {
         this.router.navigate(['colour-choice']);
+      } else if (config.invertedNumpad) {
+        this.router.navigate(['numpad-confirmation']);
       } else {
         this.router.navigate(['sign-in-success']);
       }
